@@ -1182,6 +1182,9 @@ void Chronicle::OnHistoryCleared(std::string_view profile)
     HistoryWriter::Remove(HistoryWriter::PathFor(m_historyProfile));
     spdlog::info("Chronicle: history cleared for profile {}", m_historyProfile);
     DovahHubModule::PushReset();
+    // Every copy of the page shows native's list, now empty (CHRON-52: the
+    // Magelight HUD no longer takes lines from the panel).
+    PublishRuntime();
 }
 
 void Chronicle::ExportHistory(std::string_view text)

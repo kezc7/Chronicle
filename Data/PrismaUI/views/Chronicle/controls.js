@@ -48,39 +48,28 @@ let hostRole = 'full';
 function setHostRole(role) { hostRole = role === 'hud' || role === 'panel' ? role : 'full'; }
 function ownsStorage() { return hostRole !== 'hud'; }
 
-// Magelight hands the panel's state to the hud copy when an interaction ends:
-// settings, a cleared history, the window position and the viewed tab.
-// Lines with a later timestamp than `cutoff` reached the receiving copy after
-// this snapshot was taken (the native side sends every line to both copies).
+// Magelight hands the panel's view to the hud copy when an interaction ends:
+// settings, the window position, the viewed tab and the filters. Never lines
+// (CHRON-52): both copies get every line from native, and a Clear republishes
+// native's list to both. A snapshot from another character or save (one that
+// landed after a load) is refused.
 function exportViewState() {
-  const cutoff = messages.reduce((latest, entry) => Math.max(latest, Number(entry.timestamp) || 0), historyClearedAt);
   return JSON.stringify({
-    config, activeChannel, search: searchText, speaker: speakerFilter, cutoff,
-    messages: messages.map(plainLine),
+    config, activeChannel, search: searchText, speaker: speakerFilter,
+    profile: runtime.profile, lineage: runtime.lineageKey,
   });
 }
 
 function importViewState(state) {
   if (!state || typeof state !== 'object' || !state.config || typeof state.config !== 'object') return false;
-  const incoming = Array.isArray(state.messages) ? state.messages : [];
-  // Keep this copy's lines that arrived after the snapshot instead of losing
-  // them until the next handover; anything older follows the snapshot, so a
-  // history cleared in the panel stays cleared.
-  const lineKey = entry => [entry.timestamp, entry.channel, entry.speaker, entry.message].join('');
-  const known = new Set(incoming.map(lineKey));
-  const cutoff = Number(state.cutoff);
-  const later = Number.isFinite(cutoff) ? messages
-    .filter(entry => (Number(entry.timestamp) || 0) > cutoff && !known.has(lineKey(entry)))
-    .map(plainLine) : [];
+  if (typeof state.profile === 'string' && state.profile !== runtime.profile) return false;
+  if (typeof state.lineage === 'string' && state.lineage !== runtime.lineageKey) return false;
   config = deepMerge(deepMerge({}, DEFAULT_CONFIG), state.config);
-  messages.length = 0;
-  document.getElementById('message-list').replaceChildren();
-  unreadCount = 0;
-  userScrolledUp = false;
-  if (DEFAULT_CONFIG.channels[state.activeChannel]) activeChannel = state.activeChannel;
   normalizeConfig();
+  const known = DEFAULT_CONFIG.channels[state.activeChannel] ||
+    (typeof isCustomTab === 'function' && isCustomTab(state.activeChannel) && customTab(state.activeChannel));
+  if (known) activeChannel = state.activeChannel;
   applyConfig();
-  incoming.concat(later).forEach(entry => addMessage(entry, false));
   refreshSpeakerOptions();
   document.getElementById('history-search').value = typeof state.search === 'string' ? state.search : '';
   document.getElementById('speaker-filter').value = typeof state.speaker === 'string' ? state.speaker : '';

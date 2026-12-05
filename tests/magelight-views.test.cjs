@@ -122,7 +122,7 @@ test('the panel copy saves like the single page does', () => {
   assert.ok(stored.has('chronicle_config'), 'the settings it saves');
 });
 
-test('an interaction ending hands the panel state to the hud copy', () => {
+test('an interaction ending hands the panel view to the hud copy, never its lines (CHRON-52)', () => {
   const panel = setup().context;
   const hud = setup().context;
   panel.setHostRole('panel');
@@ -131,15 +131,53 @@ test('an interaction ending hands the panel state to the hud copy', () => {
     page.addMessage({channel: 'dialogue', speaker: 'Lydia', message: 'One'});
     page.addMessage({channel: 'system', speaker: '', message: 'Two'});
   }
-  // Made only in the panel: a cleared history, a new message, a moved window, another tab.
-  vm.runInContext(`clearHistory(); addMessage({channel: 'dialogue', speaker: 'Serana', message: 'Three'});
+  // Made only in the panel: a moved window, another tab, a line only it has.
+  vm.runInContext(`addMessage({channel: 'dialogue', speaker: 'Serana', message: 'Three'});
     config.window.position_x = 300; switchChannel('dialogue');`, panel);
   assert.equal(hud.importViewState(JSON.parse(panel.exportViewState())), true);
-  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(messages.map(entry => entry.message))', hud)), ['Three']);
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(messages.map(entry => entry.message))', hud)), ['One', 'Two'],
+    'the hud keeps the lines native gave it');
   assert.equal(vm.runInContext('config.window.position_x', hud), 300);
   assert.equal(vm.runInContext('activeChannel', hud), 'dialogue');
+  assert.equal('messages' in JSON.parse(panel.exportViewState()), false, 'no lines in the snapshot');
   assert.equal(hud.importViewState(null), false);
   assert.equal(hud.importViewState({messages: []}), false);
+});
+
+test('a snapshot from before a load is refused: the next save\'s lines stay (CHRON-52)', () => {
+  const panel = setup().context;
+  const hud = setup().context;
+  panel.setHostRole('panel');
+  hud.setHostRole('hud');
+  for (const page of [panel, hud]) page.setRuntime({loaded: true, profile: 'A', character: 'First', lineage: null,
+    lines: [{channel: 'dialogue', speaker: 'Lydia', message: 'from A', timestamp: 1000, id: 1}]});
+  vm.runInContext("switchChannel('dialogue')", panel);
+  const late = JSON.parse(panel.exportViewState());  // taken as the load began, delivered after it
+  hud.setRuntime({loaded: true, profile: 'B', character: 'Second', lineage: null,
+    lines: [{channel: 'dialogue', speaker: 'Faendal', message: 'from B', timestamp: 2000, id: 1}]});
+  assert.equal(hud.importViewState(late), false);
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(messages.map(entry => entry.message))', hud)), ['from B']);
+  // The same save, another branch of it, is refused too.
+  const branch = {...JSON.parse(panel.exportViewState()), profile: 'B', lineage: '[[0,5]]'};
+  assert.equal(hud.importViewState(branch), false);
+});
+
+test('a Clear in the panel reaches the hud through native\'s republished list (CHRON-52)', () => {
+  const hud = setup().context;
+  hud.setHostRole('hud');
+  const lines = [{channel: 'dialogue', speaker: 'Lydia', message: 'old', timestamp: 1000, id: 1}];
+  hud.setRuntime({loaded: true, profile: 'p', character: 'Dragonborn', lineage: null, lines});
+  hud.setRuntime({loaded: true, profile: 'p', character: 'Dragonborn', lineage: null, lines: []});
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(messages.map(entry => entry.message))', hud)), []);
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const chronicle = fs.readFileSync(path.join(__dirname, '../src/Chronicle.cpp'), 'utf8');
+  const cleared = chronicle.slice(chronicle.indexOf('void Chronicle::OnHistoryCleared'));
+  assert.match(cleared.slice(0, 900), /PublishRuntime\(\);/, 'native republishes after a Clear');
+  const host = fs.readFileSync(path.join(__dirname, '../src/UiHostMagelight.cpp'), 'utf8');
+  const loaded = host.slice(host.indexOf('void SetGameLoaded(bool loaded) override'));
+  assert.match(loaded.slice(0, 700), /Unfocus\(\);[\s\S]*\+\+m_handover;[\s\S]*m_panelActive = false;/,
+    'a load refuses an export the close started');
 });
 
 test('a line that reaches the hud after the panel snapshot is kept', () => {

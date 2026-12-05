@@ -312,6 +312,10 @@ namespace
             if (loaded) return;
             m_visible = false;
             Unfocus();
+            // The panel's state from before the load never reaches the HUD (CHRON-52):
+            // an export the close above started is refused, and the HUD is shown again.
+            ++m_handover;
+            m_panelActive = false;
             ApplyShown();
         }
 
