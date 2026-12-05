@@ -1,4 +1,4 @@
-# Chronicle 1.4.30
+# Chronicle 1.4.31
 
 Chronicle is an in-game Skyrim SE chatbox and message log. It uses PrismaUI
 for the overlay and CommonLibSSE-NG for the native SKSE plugin.
@@ -347,6 +347,25 @@ files; obtain those separately under their own licenses.
 For browser development, `node tests/preview.cjs` serves a local preview with mock
 native callbacks at `http://127.0.0.1:47831`. Browser checks cannot validate Skyrim's
 actual cursor routing, menu events, or SKSE serialization; those need an in-game run.
+
+## 1.4.31-beta
+
+Thirty-second beta, PrismaUI and Magelight builds. Fixes from a code review before the public release.
+
+- `THIRD_PARTY_NOTICES.md` now carries the full licence text of every library built into
+  Chronicle.dll (nlohmann/json, spdlog, {fmt}, rapidcsv, Xbyak) and of the Magelight header.
+- The history file never grows past the size Chronicle reads back. When it would, the oldest
+  lines give way, and one line holds at most 4 KB of text. A file an older version made too big
+  is kept beside as `.bak` instead of being written over.
+- A line from another mod (SkyrimNet and the rest) that arrives while a game is loading no longer
+  lands in the next save's history, and a line or console command typed just before a load isn't
+  run in the next one.
+- Magelight: after a load started with the window open, the HUD no longer shows the previous
+  save's lines.
+- Keys: when Chronicle takes a key, other keys and buttons pressed in the same moment still reach
+  the game, and an Enter on a message box's first frame goes to the box.
+- Magelight: if you press Apply twice quickly and the settings page is reloaded straight after,
+  the second Apply is the one that's kept.
 
 ## 1.4.30-beta
 
