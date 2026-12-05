@@ -67,9 +67,9 @@ def allowed(root):
     # A piece of an allowed root ("C:\\Program Files (x86)\\Microsoft" of Visual Studio's) is that root cut short.
     if any(a.startswith(lower) for a in ALLOWED):
         return True
-    if len(lower.split('\\')) < 3:
-        return any(layout.startswith(rest) for layout in LAYOUT)
-    return False
+    # A piece of the build drive's own layout ("W:\\src\\Chronic") is that layout cut short: the PDB's string
+    # tables can stop inside it. It names no folder of this machine.
+    return any(layout.startswith(rest) for layout in LAYOUT)
 
 
 def entries(path):

@@ -61,6 +61,7 @@ const NEUTRAL = [
   'D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcruntime\\src\\eh\\throw.cpp',
   'd:\\os\\obj\\amd64fre\\onecore\\x.obj',
   '/PATHMAP:W:\\src\\Chronicle=\\src\\Chronicle "C:\\Program Files (x86)\\Microsoft',
+  'W:\\src\\Chronic',  // the drive's own layout, cut short by the PDB's string tables
 ];
 
 test('a build through the drive, and the toolchain\'s own folders, pass', () => {
@@ -74,6 +75,8 @@ for (const [what, local] of [
   ['a user folder', 'C:\\Users\\builder\\AppData\\Local\\Temp\\cl.tmp'],
   ['another drive\'s checkout', 'E:\\mods\\Chronicle\\out\\build\\Chronicle.pdb'],
   ['a layout without the drive\'s src folder', 'W:\\Chronicle\\src\\Chronicle.cpp'],
+  ['another project on the build drive', 'W:\\src\\Chronicles\\other.cpp'],
+  ['another folder under the drive\'s src', 'W:\\src\\Other\\main.cpp'],
 ]) {
   test(`${what} fails, in the DLL or the PDB, plain or UTF-16`, () => {
     for (const [dll, pdb] of [[[local], NEUTRAL], [NEUTRAL.slice(0, 2), NEUTRAL.concat([local])]]) {
