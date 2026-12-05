@@ -685,4 +685,23 @@ int main()
         Require(SameWorld(kCurrentWorld, world, true));   // a caller with no world means the world now
         Require(!SameWorld(kCurrentWorld, world, false)); // but never with no game loaded
     }
+    {
+        // CHRON-53: Enter on a message box's first frame is the box's, even before
+        // the pump has republished the gate for it.
+        using ChronicleRuntime::DecideKey;
+        using ChronicleRuntime::KeyAction;
+        ChronicleRuntime::KeyState s;
+        s.bootstrapped = true; s.loaded = true; s.hidden = false; s.hostAvailable = true;
+        s.keysFree = true;  // the gate as published before the box opened
+        Require(DecideKey(0x0D, false, s) == KeyAction::OpenInput);
+        s.menuOpening = true;
+        Require(DecideKey(0x0D, false, s) == KeyAction::Pass);
+        Require(DecideKey(0x77, false, s) == KeyAction::Pass);       // the interact key too
+        Require(DecideKey('0', true, s) == KeyAction::Pass);         // and the settings key
+        s.dialogueOnly = true; s.keysFree = false;
+        Require(DecideKey(0x0D, false, s) == KeyAction::Pass);       // a box over a conversation
+        // With Chronicle's own window holding the keyboard, nothing changes.
+        s.anyFocus = true; s.ownFocus = true;
+        Require(DecideKey(0x41, false, s) == KeyAction::Keep);
+    }
 }

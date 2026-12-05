@@ -121,3 +121,16 @@ test('CHRON-51: a mod event keeps the world it was sent in, all the way to the h
     assert.match(chronicle.slice(at, at + 400), /world = GetSingleton\(\)->WorldRevision\(\)\][\s\S]*WorldRevision\(\) != world/, `${name} keeps the world it was typed in`);
   }
 });
+
+test('CHRON-53: the input sink claims only its own events, and a menu closes the key gate at once', () => {
+  const events = src('Events.cpp');
+  const sink = events.slice(events.indexOf('RE::BSEventNotifyControl ChronicleInputSink::ProcessEvent'), events.indexOf('namespace\n{\n    constexpr std::array<const char*, 4> kDefaultHudSubtitlePaths'));
+  assert.doesNotMatch(sink, /kStop/, 'the batch always goes on');
+  assert.match(events, /void Claim\(RE::ButtonEvent\* a_button\)\s*\{\s*a_button->value = 0\.0F;\s*a_button->heldDownSecs = 0\.0F;/);
+  assert.match(sink, /if \(claim\) Claim\(button\);/);
+  const menu = body(events, 'RE::BSEventNotifyControl MenuEventSink::ProcessEvent(\n    const RE::MenuOpenCloseEvent* a_event,\n    RE::BSTEventSource<RE::MenuOpenCloseEvent>*)');
+  assert.ok(menu.indexOf('NoteMenuOpening()') >= 0 && menu.indexOf('NoteMenuOpening()') < menu.indexOf('GameThread::Post('), 'noted before the post');
+  assert.ok(menu.indexOf('MenuOpeningHandled()') > menu.indexOf('OnMenuOpenClose(menuName, opening)'), 'lowered once handled');
+  assert.match(src('Chronicle.cpp'), /state\.menuOpening = m_menusOpening\.load\(\) > 0;/);
+  assert.match(src('RuntimePolicy.h'), /const bool free = \(s\.keysFree \|\| s\.dialogueOnly\) && !s\.menuOpening;/);
+});

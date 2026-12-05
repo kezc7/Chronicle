@@ -1025,6 +1025,7 @@ namespace ChronicleRuntime
         bool dialogueOnly{ false };  // State::DialogueOnly: only a conversation has it; Chronicle's keys work
         bool userHidden{ false };
         bool pageLayer{ false };  // a list, Settings or the chat bar is open: Escape closes it there (CHRON-32, CHRON-43)
+        bool menuOpening{ false };  // a menu opened and the pump hasn't handled it yet: the game's keys (CHRON-53)
         std::uint32_t toggleKey{ 0 };
         std::uint32_t settingsKey{ '0' };
         std::uint32_t interactKey{ 0x77 };  // F8
@@ -1041,7 +1042,8 @@ namespace ChronicleRuntime
         using enum KeyAction;
         // The show/hide key works while Chronicle is hidden by it, but never while
         // any view or menu has the keyboard.
-        const bool free = s.keysFree || s.dialogueOnly;
+        // A menu that has just opened takes its keys even before the gate is republished (CHRON-53).
+        const bool free = (s.keysFree || s.dialogueOnly) && !s.menuOpening;
         const bool canToggle = s.bootstrapped && s.loaded && s.hostAvailable && !s.anyFocus && free;
         if (canToggle && s.toggleKey && vk == s.toggleKey && !shift) return Toggle;
         if (canToggle && s.userHidden && shift && vk == s.settingsKey) return ShowSettings;

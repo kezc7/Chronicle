@@ -962,6 +962,7 @@ bool Chronicle::OnHotkey(std::uint32_t scanCode, bool shift)
     state.interactKey = m_interactKey;
     state.inputKey = m_inputKey;
     state.pageLayer = m_escapeLayer;
+    state.menuOpening = m_menusOpening.load() > 0;
     using Action = ChronicleRuntime::KeyAction;
     const auto decision = ChronicleRuntime::DecideKey(key, shift, state);
     switch (decision) {

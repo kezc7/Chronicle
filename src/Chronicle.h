@@ -121,6 +121,10 @@ public:
     void ForceCloseInput();
 
     bool IsGameLoaded() const { return m_gameLoaded.load(); }
+    // Any thread (CHRON-53): a menu opened; the game thread lowers the count once
+    // it has handled the menu and republished the gate.
+    void NoteMenuOpening() { ++m_menusOpening; }
+    void MenuOpeningHandled() { if (m_menusOpening.load() > 0) --m_menusOpening; }
 
     // Called by JS listener callbacks (bare function pointers — no captures)
     void OnPlayerInput(std::string_view a_text);
@@ -226,6 +230,7 @@ private:
     std::atomic<std::int64_t> m_captureSince{ 0 }; // steady ms when m_keyboardCapture was last set
     std::atomic<bool> m_gateUserHidden{ false };
     std::atomic<bool> m_escapeLayer{ false };  // read by the input sink on any thread
+    std::atomic<int> m_menusOpening{ 0 };  // menus opened, not yet handled on the game thread (CHRON-53)
     std::mutex m_padMutex;                         // m_padGate: the input thread and the game thread
     std::string m_launcherHotkey{ "Shift+0" };   // game thread
     ChronicleRuntime::PadComboGate m_padGate;    // game thread

@@ -26,34 +26,40 @@
 // orders, and whether to keep a key from the game must be answered here. Only
 // the input event and Chronicle's atomics are read (OnHotkey, OnPadButton);
 // the work itself goes to the pump.
+//
+// CHRON-53: only the events Chronicle claims are kept from the game, and the
+// rest of the batch goes on. A claimed button event is emptied (no value, no
+// hold time: neither pressed, down nor up), so the sinks after Chronicle pass
+// over it; stopping the batch would drop every other key and button in it.
+namespace
+{
+    void Claim(RE::ButtonEvent* a_button)
+    {
+        a_button->value = 0.0F;
+        a_button->heldDownSecs = 0.0F;
+    }
+}
+
 RE::BSEventNotifyControl ChronicleInputSink::ProcessEvent(RE::InputEvent* const* events,
     RE::BSTEventSource<RE::InputEvent*>*)
 {
-    bool keyboardEvent = false;
-    bool padEvent = false;
-    bool consume = false;
     if (events) for (auto* event = *events; event; event = event->next) {
-        const auto* button = event->AsButtonEvent();
+        auto* button = event->AsButtonEvent();
         if (button && button->GetDevice() == RE::INPUT_DEVICE::kGamepad) {
             // Only the combo's own press is kept from the game; everything else on the pad passes.
-            if (Chronicle::GetSingleton()->OnPadButton(button->GetIDCode(), button->IsPressed(), button->IsDown())) {
-                padEvent = true;
-                consume = true;
-            }
+            if (Chronicle::GetSingleton()->OnPadButton(button->GetIDCode(), button->IsPressed(), button->IsDown())) Claim(button);
             continue;
         }
         if (button && button->GetDevice() == RE::INPUT_DEVICE::kKeyboard) {
-            keyboardEvent = true;
             auto* chronicle = Chronicle::GetSingleton();
-            consume = chronicle->ShouldConsumeKeyboardInput() || consume;
+            bool claim = chronicle->ShouldConsumeKeyboardInput();
             if (button->IsDown()) {
-                consume = chronicle->OnHotkey(
-                    button->GetIDCode(), (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0) || consume;
+                claim = chronicle->OnHotkey(button->GetIDCode(), (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0) || claim;
             }
+            if (claim) Claim(button);
         }
     }
-    return (keyboardEvent || padEvent) && consume ? RE::BSEventNotifyControl::kStop :
-        RE::BSEventNotifyControl::kContinue;
+    return RE::BSEventNotifyControl::kContinue;
 }
 
 namespace
@@ -229,7 +235,11 @@ RE::BSEventNotifyControl MenuEventSink::ProcessEvent(
     if (!a_event) {
         return RE::BSEventNotifyControl::kContinue;
     }
-    GameThread::Post([menuName = std::string(a_event->menuName.c_str()), opening = a_event->opening] {
+    // The key gate closes now, not a pump frame later: an Enter on a message
+    // box's first frame is the menu's (CHRON-53). Only an atomic is touched here.
+    const bool opening = a_event->opening;
+    if (opening) Chronicle::GetSingleton()->NoteMenuOpening();
+    GameThread::Post([menuName = std::string(a_event->menuName.c_str()), opening] {
         auto* chronicle = Chronicle::GetSingleton();
         // Keep a fallback start path for unusual load sequences. "HUD Menu" never
         // fires MenuOpenCloseEvent (it is always-open), so normal startup begins
@@ -239,6 +249,7 @@ RE::BSEventNotifyControl MenuEventSink::ProcessEvent(
             SubtitlePoller::GetSingleton().Start();
         }
         chronicle->OnMenuOpenClose(menuName, opening);
+        if (opening) chronicle->MenuOpeningHandled();  // the gate now says what this menu takes
     });
     return RE::BSEventNotifyControl::kContinue;
 }
