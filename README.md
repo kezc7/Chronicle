@@ -1,4 +1,4 @@
-# Chronicle 1.4.31
+# Chronicle 1.4.32
 
 Chronicle is an in-game Skyrim SE chatbox and message log. It uses PrismaUI
 for the overlay and CommonLibSSE-NG for the native SKSE plugin.
@@ -359,6 +359,14 @@ files; obtain those separately under their own licenses.
 For browser development, `node tests/preview.cjs` serves a local preview with mock
 native callbacks at `http://127.0.0.1:47831`. Browser checks cannot validate Skyrim's
 actual cursor routing, menu events, or SKSE serialization; those need an in-game run.
+
+## 1.4.32-beta
+
+Thirty-third beta, PrismaUI and Magelight builds. 1.4.31's fixes, plus the supported game versions.
+
+- Chronicle runs on Skyrim SE 1.5.97, AE 1.6.1170 and VR 1.4.15 (see Requirements). On any other
+  version, Steam's 1.7.104 included, it writes one line to `Chronicle.log` and stays off instead of
+  stopping the game.
 
 ## 1.4.31-beta
 
