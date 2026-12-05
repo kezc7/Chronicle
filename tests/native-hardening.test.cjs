@@ -24,7 +24,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const src = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
+// Line ends as git checks them out (CRLF on Windows) or as an editor saved them: one form.
+const src = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8').replace(/\r\n/g, '\n');
 const body = (text, signature) => {
   const at = text.indexOf(signature);
   assert.ok(at >= 0, `${signature} exists`);
