@@ -29,7 +29,8 @@
 namespace
 {
     const std::filesystem::path kHistoryDir = L"Data/SKSE/Plugins/Chronicle/history";
-    constexpr std::uintmax_t kMaxFileSize = 4 * 1024 * 1024;
+    // The reader's limit, which the writer keeps to (CHRON-50).
+    constexpr std::uintmax_t kMaxFileSize = ChronicleHistory::kMaxFileBytes;
 
     // nullopt = remove the file.
     using Job = std::optional<std::vector<ChronicleHistory::Line>>;
@@ -44,7 +45,13 @@ namespace
 
     void Write(const std::filesystem::path& path, const std::vector<ChronicleHistory::Line>& lines)
     {
-        const auto text = ChronicleHistory::LinesToJson(lines).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        // Never more than the reader takes: the oldest lines give way (CHRON-50).
+        std::size_t kept = 0;
+        const auto text = ChronicleHistory::SerializeWithin(lines, ChronicleHistory::kMaxFileBytes, &kept);
+        if (kept < lines.size()) {
+            spdlog::info("Chronicle: history file '{}' keeps the newest {} of {} line(s) to stay within {} bytes",
+                path.string(), kept, lines.size(), ChronicleHistory::kMaxFileBytes);
+        }
         std::filesystem::create_directories(path.parent_path());
         auto temp = path;
         temp += L".tmp";
@@ -143,7 +150,17 @@ namespace HistoryWriter
                 }
             }
             if (!std::filesystem::exists(path)) return {};
-            if (std::filesystem::file_size(path) > kMaxFileSize) throw std::runtime_error("the file exceeds 4 MB");
+            if (std::filesystem::file_size(path) > kMaxFileSize) {
+                // An older version could write one this big. It is kept beside as .bak,
+                // so the next save doesn't write over the only copy (CHRON-50).
+                auto backup = path;
+                backup += L".bak";
+                if (MoveFileExW(path.c_str(), backup.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+                    spdlog::warn("Chronicle: history file '{}' is over 4 MB and wasn't read; kept as '{}'", path.string(), backup.string());
+                    return {};
+                }
+                throw std::runtime_error("the file exceeds 4 MB and couldn't be set aside (Windows error " + std::to_string(GetLastError()) + ")");
+            }
             std::ifstream input(path, std::ios::binary);
             const auto json = nlohmann::json::parse(input, nullptr, false);
             if (json.is_discarded()) throw std::runtime_error("not valid JSON");

@@ -674,6 +674,9 @@ void Chronicle::SendMessage(std::string_view channel, std::string_view speaker, 
             }
             message = cleaned;
         }
+        // One line holds at most 4 KB of text, cut on a whole character, so a
+        // mod's long event can't push the history file past its size (CHRON-50).
+        message = ChronicleUtf8::Cut(message, ChronicleHistory::kMaxLineBytes);
         // Narration SkyrimNet voices reaches Chronicle as dialogue, often under
         // the player's name; it belongs to the narrator.
         const auto narrator = Text(ChronicleRuntime::Phrase::Narrator);

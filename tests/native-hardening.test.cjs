@@ -94,3 +94,11 @@ test('CHRON-39: a SkyrimNet name answer from before a load is dropped, and byte 
   }
   assert.doesNotMatch(src('Chronicle.h'), /m_hideInMenus|m_hideInPhotoMode/, 'the unused copies are gone');
 });
+
+test('CHRON-50: the writer stays within what the reader takes, one line is capped, and an oversized file is kept aside', () => {
+  const writer = src('HistoryWriter.cpp');
+  assert.match(writer, /ChronicleHistory::SerializeWithin\(lines, ChronicleHistory::kMaxFileBytes, &kept\)/, 'the writer keeps to the limit');
+  assert.match(writer, /kMaxFileSize = ChronicleHistory::kMaxFileBytes;/, 'one limit for both');
+  assert.match(writer, /backup \+= L"\.bak";[\s\S]{0,200}MoveFileExW\(path\.c_str\(\), backup\.c_str\(\)/, 'an oversized file is kept as .bak');
+  assert.match(src('Chronicle.cpp'), /message = ChronicleUtf8::Cut\(message, ChronicleHistory::kMaxLineBytes\);/);
+});

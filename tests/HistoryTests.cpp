@@ -260,5 +260,33 @@ int main()
             "a line that looks like a list item stays text");
         Require(ChronicleHistory::MarkdownStory({}, "").rfind("# Chronicle\n", 0) == 0, "an empty log still has its title");
     }
+    {
+        // CHRON-50: 1,000 lines of 5 KB (multibyte text) would make a file the
+        // reader refuses. The writer keeps the newest that fit, and they read back.
+        std::string longText;
+        while (longText.size() < 5 * 1024) longText += "\xC3\xA9t\xC3\xA9 \xE2\x80\x94 ";  // "été — "
+        std::vector<Line> big;
+        for (std::int64_t t = 1; t <= 1000; ++t) big.push_back(Make(t, "skyrimnet", longText + std::to_string(t)));
+        std::size_t kept = 0;
+        const auto text = ChronicleHistory::SerializeWithin(big, ChronicleHistory::kMaxFileBytes, &kept);
+        Require(text.size() <= ChronicleHistory::kMaxFileBytes, "the file stays within the reader's limit");
+        Require(kept > 0 && kept < big.size(), "some lines kept, the oldest dropped");
+        const auto parsed = nlohmann::json::parse(text, nullptr, false);
+        Require(!parsed.is_discarded() && parsed.is_array() && parsed.size() == kept, "it is the JSON the reader takes");
+        const auto back = LinesFromJson(parsed);
+        Require(back.size() == kept && back.back().timestamp == 1000 && back.front().timestamp == 1001 - static_cast<std::int64_t>(kept),
+            "the newest lines, in order");
+        Require(back.back().message == longText + "1000", "text comes back whole, multibyte characters and all");
+        // Under the limit nothing changes.
+        const std::vector<Line> few{ Make(1), Make(2, "dialogue", "b"), Make(3, "system", "\xC3\xA9") };
+        std::size_t all = 0;
+        const auto small = ChronicleHistory::SerializeWithin(few, ChronicleHistory::kMaxFileBytes, &all);
+        Require(all == few.size(), "a small history is kept whole");
+        Require(small == LinesToJson(few).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace), "and written as before");
+        Require(ChronicleHistory::SerializeWithin({}, 100) == "[]", "an empty history is an empty list");
+        // One line is never more than 4 KB of text, cut on a whole character.
+        const auto cut = ChronicleUtf8::Cut(longText, ChronicleHistory::kMaxLineBytes);
+        Require(cut.size() <= ChronicleHistory::kMaxLineBytes && ChronicleUtf8::ReplaceInvalid(cut).value == cut, "the cap keeps valid UTF-8");
+    }
     return 0;
 }

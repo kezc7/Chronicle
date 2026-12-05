@@ -298,6 +298,38 @@ namespace ChronicleHistory
         return out;
     }
 
+    // CHRON-50: the history file's size. The reader refuses a file over
+    // kMaxFileBytes, so the writer never writes one, and one line never holds
+    // more text than kMaxLineBytes (cut on a whole UTF-8 character).
+    inline constexpr std::size_t kMaxFileBytes = 4 * 1024 * 1024;
+    inline constexpr std::size_t kMaxLineBytes = 4096;
+
+    // The lines as the history file's JSON, at most `maxBytes`: when they don't
+    // all fit, the oldest go first. `kept` gets how many stayed.
+    inline std::string SerializeWithin(const std::vector<Line>& lines, std::size_t maxBytes, std::size_t* kept = nullptr)
+    {
+        std::vector<std::string> parts;
+        parts.reserve(lines.size());
+        std::size_t total = 2;  // the brackets
+        for (std::size_t i = lines.size(); i-- > 0;) {
+            auto part = ToJson(lines[i]).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+            const auto cost = part.size() + (parts.empty() ? 0 : 1);  // and its comma
+            if (total + cost > maxBytes) break;
+            total += cost;
+            parts.push_back(std::move(part));
+        }
+        if (kept) *kept = parts.size();
+        std::string out;
+        out.reserve(total);
+        out += '[';
+        for (auto it = parts.rbegin(); it != parts.rend(); ++it) {
+            if (out.size() > 1) out += ',';
+            out += *it;
+        }
+        out += ']';
+        return out;
+    }
+
     inline nlohmann::json LinesToJson(const std::vector<Line>& lines)
     {
         auto array = nlohmann::json::array();
