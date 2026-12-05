@@ -230,8 +230,21 @@ and `/selftest <its slug>` runs it.
 
 ## Requirements and installation
 
-Requires Skyrim Special Edition/Anniversary Edition 1.6.1170, SKSE64 for
-1.6.1170, Address Library for SKSE Plugins, and PrismaUI 1.3.0 or newer.
+Runs on these game versions, each with its own SKSE and Address Library:
+
+| Game | SKSE | Address Library |
+|---|---|---|
+| Skyrim Special Edition 1.5.97 | SKSE64 2.0.20 | Address Library for SKSE Plugins (SE) |
+| Skyrim Anniversary Edition 1.6.1170 | SKSE64 2.2.6 | Address Library for SKSE Plugins (AE) |
+| Skyrim VR 1.4.15 | SKSEVR 2.0.12 | VR Address Library for SKSEVR |
+
+Steam's 1.7.104 and every other version aren't supported. On one of those Chronicle writes
+a single line to `Chronicle.log` and stays off for the session; it doesn't stop the game.
+
+It also needs one UI host: PrismaUI 1.3.0 or newer (this archive), or Magelight UI (the
+Magelight archive, below). Both hosts list SE, AE and VR on their own pages. In VR the
+controller combo (LB + Y) doesn't apply, because it is read from a gamepad: open Chronicle
+with its keys or from DovahMenu.
 
 In Mod Organizer 2, install the ZIP as a mod and enable it. For a manual
 install, extract the ZIP into Skyrim's `Data` folder. The final paths must be:
@@ -254,9 +267,8 @@ A separate `Chronicle-Magelight-<version>` archive runs the same chat window on
 [Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303)
 (0.30.1 or newer) instead of PrismaUI. Install one or the other, not both: both
 archives ship `Data/SKSE/Plugins/Chronicle.dll`. The Magelight archive's page is
-at `Data/Magelight/Chronicle/views/index.html`. Settings, hotkeys and the
-settings file are shared with the PrismaUI build; chat history is not, because
-Magelight keeps page storage in its own folder. Known differences: Magelight
+at `Data/Magelight/Chronicle/views/index.html`. Settings, hotkeys, the
+settings file and the chat history are shared with the PrismaUI build. Known differences: Magelight
 draws its own cursor while Chronicle has focus, Page Up (Magelight's toggle
 key) also releases Chronicle's focus, and the host's text gamma differs
 slightly. Diagnostics shows which host the DLL was built for. When the game runs

@@ -25,8 +25,43 @@
 #include "Events.h"
 #include "GameThread.h"
 
+#include <ShlObj.h>
+#include <fstream>
+
+namespace
+{
+    // CHRON-55: before SKSE::Init, which loads the address library for this game
+    // (and ends the process with a message box when there is none), and before any
+    // game address is read. On a game version Chronicle isn't built for it writes
+    // one line to its log and declines to load; SKSE notes that and the game goes on.
+    // The log folder is found without CommonLibSSE-NG's log_directory(), which
+    // reads a game address outside VR.
+    bool RunsOnThisGame(const SKSE::LoadInterface* a_skse)
+    {
+        const auto game = a_skse->RuntimeVersion();
+        const bool vr = REL::Module::IsVR();
+        if (ChronicleRuntime::SupportedRuntime(game.major(), game.minor(), game.patch(), vr)) return true;
+        wchar_t* documents = nullptr;
+        if (::SHGetKnownFolderPath(::FOLDERID_Documents, ::KF_FLAG_DEFAULT, nullptr, &documents) == S_OK && documents) {
+            std::filesystem::path folder(documents);
+            folder /= L"My Games";
+            folder /= vr ? L"Skyrim VR" : L"Skyrim Special Edition";
+            folder /= L"SKSE";
+            std::error_code ec;
+            std::filesystem::create_directories(folder, ec);
+            std::ofstream log(folder / L"Chronicle.log", std::ios::trunc);
+            log << "Chronicle " CHRONICLE_VERSION " does not run on Skyrim " << (vr ? "VR " : "") << game.major() << '.'
+                << game.minor() << '.' << game.patch() << '.' << game.build()
+                << ". It runs on Skyrim SE 1.5.97, AE 1.6.1170 and VR 1.4.15; it stays off this session.\n";
+        }
+        ::CoTaskMemFree(documents);
+        return false;
+    }
+}
+
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
+    if (!a_skse || !RunsOnThisGame(a_skse)) return false;
     SKSE::Init(a_skse);
 
     // Log to Documents\My Games\Skyrim Special Edition\SKSE, not beside the DLL

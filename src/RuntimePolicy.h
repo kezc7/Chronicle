@@ -1091,6 +1091,15 @@ namespace ChronicleRuntime
     // 380738, which is absent from the 1.6.1170 address library; the lookup
     // resolves to a neighbouring string, "Skyrim.INI". Fall back to the standard
     // folder for an empty or INI-file-looking name; otherwise keep it (VR, GOG).
+    // CHRON-55: the game versions Chronicle runs on (the player's decision of
+    // 5 Dec 2026): Skyrim SE 1.5.97, AE 1.6.1170 and VR 1.4.15. On any other,
+    // Steam's 1.7.104 included, it logs one line and stays off.
+    inline bool SupportedRuntime(std::uint16_t major, std::uint16_t minor, std::uint16_t patch, bool vr) noexcept
+    {
+        if (vr) return major == 1 && minor == 4 && patch == 15;
+        return major == 1 && ((minor == 5 && patch == 97) || (minor == 6 && patch == 1170));
+    }
+
     inline std::wstring MyGamesFolder(std::wstring_view name)
     {
         const auto lower = [](wchar_t c) { return c >= L'A' && c <= L'Z' ? wchar_t(c + 32) : c; };

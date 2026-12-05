@@ -704,4 +704,16 @@ int main()
         s.anyFocus = true; s.ownFocus = true;
         Require(DecideKey(0x41, false, s) == KeyAction::Keep);
     }
+    {
+        // CHRON-55: SE 1.5.97, AE 1.6.1170 and VR 1.4.15 only.
+        using ChronicleRuntime::SupportedRuntime;
+        Require(SupportedRuntime(1, 5, 97, false));
+        Require(SupportedRuntime(1, 6, 1170, false));
+        Require(SupportedRuntime(1, 4, 15, true));
+        Require(!SupportedRuntime(1, 7, 104, false));  // Steam's newest
+        Require(!SupportedRuntime(1, 6, 640, false));
+        Require(!SupportedRuntime(1, 6, 1130, false));
+        Require(!SupportedRuntime(1, 5, 97, true));    // a VR runtime is only 1.4.15
+        Require(!SupportedRuntime(1, 4, 15, false));
+    }
 }

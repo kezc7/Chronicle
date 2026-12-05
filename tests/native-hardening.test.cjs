@@ -135,3 +135,16 @@ test('CHRON-53: the input sink claims only its own events, and a menu closes the
   assert.match(src('Chronicle.cpp'), /state\.menuOpening = m_menusOpening\.load\(\) > 0;/);
   assert.match(src('RuntimePolicy.h'), /const bool free = \(s\.keysFree \|\| s\.dialogueOnly\) && !s\.menuOpening;/);
 });
+
+test('CHRON-55: on a game version Chronicle isn\'t built for, it logs a line and declines before any game address is read', () => {
+  const plugin = src('Plugin.cpp');
+  const load = plugin.slice(plugin.indexOf('SKSEPluginLoad(const SKSE::LoadInterface* a_skse)'));
+  assert.ok(load.indexOf('RunsOnThisGame(a_skse)') >= 0 && load.indexOf('RunsOnThisGame(a_skse)') < load.indexOf('SKSE::Init(a_skse)'),
+    'the check comes before SKSE::Init loads the address library');
+  const gate = plugin.slice(plugin.indexOf('bool RunsOnThisGame('), plugin.indexOf('SKSEPluginLoad('));
+  assert.match(gate, /ChronicleRuntime::SupportedRuntime\(game\.major\(\), game\.minor\(\), game\.patch\(\), vr\)/);
+  assert.doesNotMatch(gate, /log_directory|REL::ID|RELOCATION_ID|REL::Relocation|spdlog/, 'nothing in it reads a game address');
+  assert.match(gate, /Chronicle\.log/);
+  assert.match(gate, /return false;\s*\}\s*\}\s*$/, 'it declines rather than failing');
+  assert.match(src('RuntimePolicy.h'), /if \(vr\) return major == 1 && minor == 4 && patch == 15;\s*return major == 1 && \(\(minor == 5 && patch == 97\) \|\| \(minor == 6 && patch == 1170\)\);/);
+});
