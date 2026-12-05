@@ -63,3 +63,66 @@ test('the vcpkg baseline the notice was checked against is still the one pinned'
     'the baseline moved: find the CommonLibSSE-NG commit it builds, check its licence, and update THIRD_PARTY_NOTICES.md and this test');
   assert.ok(commonLibSection().includes(BASELINE));
 });
+
+// CHRON-49: every library compiled into Chronicle.dll ships its whole licence in
+// THIRD_PARTY_NOTICES.md (which both zips carry), word for word as vcpkg installs
+// it (share/<package>/copyright), and so does the Magelight header's licence.
+// Each text is pinned by hash; where a build tree is present the quote is also
+// compared with vcpkg's own copy, and every package installed there must be named.
+const LINKED = [
+  {heading: '### nlohmann/json 3.11.3', share: 'nlohmann-json', sha: '62176251affdda17bece4ddd44271d68019e2448ca721d2c1af4c650f29c9898'},
+  {heading: '### spdlog 1.15.1', share: 'spdlog', sha: 'c703fb8266409f5660523b307bbefd2bc8d7b92c848d0b973e6dd8640a5389f7'},
+  {heading: '### {fmt} 11.0.2', share: 'fmt', sha: '07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8'},
+  {heading: '### rapidcsv 8.84', share: 'rapidcsv', sha: '8e60b029b7a16c4087af1e8dc695e4412f36f46819aa2fe1ef445e7776e40594'},
+  {heading: '### Xbyak 7.24.2', share: 'xbyak', sha: 'd1627e1e8ddec41c429e333b5c4c5e117bee9043770003c8cf05dde87cb8ba09'},
+];
+// Magelight UI's license/LICENSE.txt (MIT, Copyright (c) 2026 Severause).
+const MAGELIGHT_SHA256 = '1d3bc073f6ccb5f710f2cc0990ab81ab70832d4a43b02f6703042fa355f07203';
+const tidy = text => text.replace(/\r\n/g, '\n').split('\n').map(line => line.trimEnd()).join('\n').trim();
+
+function quoted(heading) {
+  const notices = read('THIRD_PARTY_NOTICES.md');
+  const at = notices.indexOf('\n' + heading + '\n');
+  assert.ok(at >= 0, `THIRD_PARTY_NOTICES.md has "${heading}"`);
+  const block = /```text\n([\s\S]*?)\n```/.exec(notices.slice(at));
+  assert.ok(block, `"${heading}" quotes its licence`);
+  return block[1];
+}
+
+test('each linked library\'s licence is quoted whole, word for word', () => {
+  for (const {heading, sha} of LINKED) {
+    assert.equal(crypto.createHash('sha256').update(quoted(heading) + '\n', 'utf8').digest('hex'), sha,
+      `${heading}: the quoted licence changed or is cut short`);
+  }
+  assert.equal(crypto.createHash('sha256').update(quoted('## Magelight UI API header') + '\n', 'utf8').digest('hex'),
+    MAGELIGHT_SHA256, 'the Magelight header\'s MIT text');
+  // Shared phrases a cut copy would lose.
+  for (const {heading} of LINKED) {
+    const text = quoted(heading);
+    assert.match(text, /Copyright \(c\)/, `${heading} keeps its copyright line`);
+    assert.match(text, /Permission is hereby granted|Redistribution and use in source and binary forms/, `${heading} keeps its permission text`);
+    assert.match(text, /WITHOUT WARRANTY|AS IS/, `${heading} keeps its warranty disclaimer`);
+  }
+});
+
+test('the quotes match vcpkg\'s own copies, and every installed package is named', t => {
+  const shares = ['x64-Release', 'x64-Release-Magelight', 'x64-RelWithDebInfo', 'x64-RelWithDebInfo-Magelight']
+    .map(folder => path.join(ROOT, 'out', 'build', folder, 'vcpkg_installed', 'x64-windows-static', 'share'))
+    .filter(folder => fs.existsSync(folder));
+  if (!shares.length) { t.skip('no build tree here'); return; }
+  const notices = read('THIRD_PARTY_NOTICES.md');
+  for (const share of shares) {
+    for (const {heading, share: name} of LINKED) {
+      const file = path.join(share, name, 'copyright');
+      assert.ok(fs.existsSync(file), `${name} is installed in ${share}`);
+      assert.equal(tidy(quoted(heading)), tidy(fs.readFileSync(file, 'utf8')), `${heading} differs from ${file}`);
+    }
+    const named = new Set(LINKED.map(item => item.share).concat(['commonlibsse-ng']));
+    for (const entry of fs.readdirSync(share)) {
+      if (fs.existsSync(path.join(share, entry, 'copyright'))) {
+        assert.ok(named.has(entry), `${entry} is installed but THIRD_PARTY_NOTICES.md doesn't carry its licence`);
+      }
+    }
+  }
+  assert.ok(notices.includes('SKSE_SUPPORT_XBYAK'), 'says why Xbyak is in the DLL');
+});
