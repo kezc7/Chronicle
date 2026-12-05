@@ -290,3 +290,30 @@ test('a first load still fetches its defaults, asks for the handshake, and stops
   assert.equal(page.handshaking(), false);
   assert.equal(page.config().window.theme, 'high-contrast');
 });
+
+// CHRON-54: Apply A, Apply B while A is still saving, then Magelight frees the
+// page before A's answer. The page loaded again gets the file with A, and B must
+// still win: shown, and sent to be saved.
+test('a second Apply survives the page being freed before the first one is saved', () => {
+  const stored = new Map();
+  const native = nativeSide();
+  const panel = load('panel', stored);
+  handshake(panel, native);
+  panel.context.nativeHotkey('settings');
+  panel.context.focusResult(true, 'focus.active');
+  const theme = panel.document.getElementById('sp-theme');
+  const apply = panel.document.getElementById('sp-apply');
+  theme.value = 'daedric';
+  theme.dispatchEvent(new Event('change', {bubbles: true}));
+  apply.click();                       // A: sent, no answer yet
+  theme.value = 'dwemer';
+  theme.dispatchEvent(new Event('change', {bubbles: true}));
+  apply.click();                       // B: waits behind A
+  assert.deepEqual(panel.saves.map(save => save.window.theme), ['daedric'], 'only A has been sent');
+
+  const again = load('panel', stored);  // freed and loaded again; native saved A meanwhile
+  again.context.nativeBootstrap({settings: {...FILE, window: {...FILE.window, theme: 'daedric'}}, defaults: null, warning: '',
+    version: 'test', nativeHotkeys: true, gameLanguage: 'ENGLISH', host: 'Magelight'});
+  assert.equal(again.config().window.theme, 'dwemer', 'the newest Apply shows');
+  assert.deepEqual(again.saves.map(save => save.window.theme), ['dwemer'], 'and is sent to be saved');
+});

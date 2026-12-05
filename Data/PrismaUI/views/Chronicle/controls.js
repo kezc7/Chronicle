@@ -390,6 +390,10 @@ function persistConfig() {
 
   if (settingsSaveInFlight) {
     settingsSaveQueued = serialized;
+    // Kept where a page loaded again finds it, not only in this page's memory:
+    // if Magelight frees this page before the earlier save answers, the newest
+    // Apply is still the one that wins and reaches the file (CHRON-54).
+    savePendingSettings(serialized);
     statusText(t('status.savingLatest'));
     return;
   }
