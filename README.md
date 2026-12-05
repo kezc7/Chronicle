@@ -230,13 +230,14 @@ and `/selftest <its slug>` runs it.
 
 ## Requirements and installation
 
-Runs on these game versions, each with its own SKSE and Address Library:
+Runs on these game versions, each with its own SKSE and Address Library. I play and test it
+on 1.6.1170. It's built for SE 1.5.97 and VR too, but untested there.
 
 | Game | SKSE | Address Library |
 |---|---|---|
-| Skyrim Special Edition 1.5.97 | SKSE64 2.0.20 | Address Library for SKSE Plugins (SE) |
 | Skyrim Anniversary Edition 1.6.1170 | SKSE64 2.2.6 | Address Library for SKSE Plugins (AE) |
-| Skyrim VR 1.4.15 | SKSEVR 2.0.12 | VR Address Library for SKSEVR |
+| Skyrim Special Edition 1.5.97 (untested) | SKSE64 2.0.20 | Address Library for SKSE Plugins (SE) |
+| Skyrim VR 1.4.15 (untested) | SKSEVR 2.0.12 | VR Address Library for SKSEVR |
 
 Steam's 1.7.104 and every other version aren't supported. On one of those Chronicle writes
 a single line to `Chronicle.log` and stays off for the session; it doesn't stop the game.
@@ -364,9 +365,9 @@ actual cursor routing, menu events, or SKSE serialization; those need an in-game
 
 Thirty-third beta, PrismaUI and Magelight builds. 1.4.31's fixes, plus the supported game versions.
 
-- Chronicle runs on Skyrim SE 1.5.97, AE 1.6.1170 and VR 1.4.15 (see Requirements). On any other
-  version, Steam's 1.7.104 included, it writes one line to `Chronicle.log` and stays off instead of
-  stopping the game.
+- Chronicle runs on Skyrim AE 1.6.1170, and is built for SE 1.5.97 and VR 1.4.15 but untested
+  there (see Requirements). On any other version, Steam's 1.7.104 included, it writes one line to
+  `Chronicle.log` and stays off instead of stopping the game.
 
 ## 1.4.31-beta
 
