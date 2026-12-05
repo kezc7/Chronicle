@@ -672,4 +672,17 @@ int main()
         Require(ran == "abc");
         Require(queue.Drain().ran == 0);
     }
+    {
+        // CHRON-51: a mod event posted in one world, drained after a load, is dropped.
+        using ChronicleRuntime::SameWorld;
+        using ChronicleRuntime::kCurrentWorld;
+        std::uint64_t world = 7;
+        const auto posted = world;
+        Require(SameWorld(posted, world, true));         // drained in the same world: kept
+        ++world;                                          // OnPreLoadGame
+        Require(!SameWorld(posted, world, false));        // during the load
+        Require(!SameWorld(posted, world, true));         // and once the next save is ready
+        Require(SameWorld(kCurrentWorld, world, true));   // a caller with no world means the world now
+        Require(!SameWorld(kCurrentWorld, world, false)); // but never with no game loaded
+    }
 }

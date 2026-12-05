@@ -253,7 +253,7 @@ namespace
     }
 
     // Game thread: one mod event, copied by SkyrimNetEventSink.
-    void HandleModEvent(std::string_view eventName, const std::string& strArg)
+    void HandleModEvent(std::string_view eventName, const std::string& strArg, std::uint64_t world)
     {
     GameThread::Check();
 
@@ -273,21 +273,21 @@ namespace
         // Expected format: "SpeakerName|DialogueText"
         auto sep = strArg.find('|');
         if (sep != std::string::npos) {
-            Chronicle::GetSingleton()->SendMessage("skyrimnet", strArg.substr(0, sep), strArg.substr(sep + 1));
+            Chronicle::GetSingleton()->SendMessage("skyrimnet", strArg.substr(0, sep), strArg.substr(sep + 1), {}, world);
         } else {
-            Chronicle::GetSingleton()->SendMessage("skyrimnet", "", strArg);
+            Chronicle::GetSingleton()->SendMessage("skyrimnet", "", strArg, {}, world);
         }
     } else if (isNarratorLine) {
         // Narrator lines — never attributed to Player
         auto* chronicle = Chronicle::GetSingleton();
-        chronicle->SendMessage("narrator", chronicle->Text(ChronicleRuntime::Phrase::Narrator), strArg);
+        chronicle->SendMessage("narrator", chronicle->Text(ChronicleRuntime::Phrase::Narrator), strArg, {}, world);
     } else if (eventName == "SkyrimNet_Notification" ||
                eventName == "Chronicle_Notification") {
-        Chronicle::GetSingleton()->SendMessage("notification", "", TranslateCapturedText(strArg));
+        Chronicle::GetSingleton()->SendMessage("notification", "", TranslateCapturedText(strArg), {}, world);
     } else if (eventName == "SkyrimNet_Combat" ||
                eventName == "SkyrimNet_CombatEvent" ||
                eventName == "Chronicle_Combat") {
-        Chronicle::GetSingleton()->SendMessage("combat", Chronicle::GetSingleton()->Text(ChronicleRuntime::Phrase::Combat), strArg);
+        Chronicle::GetSingleton()->SendMessage("combat", Chronicle::GetSingleton()->Text(ChronicleRuntime::Phrase::Combat), strArg, {}, world);
     } else if (eventName == "SkyrimNet_SpeechStarted" ||
                eventName == "SkyrimNet_SpeechComplete") {
         // Modern SkyrimNet builds send speech metadata as JSON. Accept both
@@ -307,14 +307,14 @@ namespace
                 speaker = payload.value("speaker", std::string{});
             }
             if (!text.empty()) {
-                Chronicle::GetSingleton()->SendMessage("skyrimnet", speaker, text);
+                Chronicle::GetSingleton()->SendMessage("skyrimnet", speaker, text, {}, world);
             }
         } catch (const std::exception& e) {
             spdlog::debug("Chronicle: ignored non-JSON SkyrimNet speech event: {}", e.what());
         }
     } else if (eventName == "SkyrimNet_PlayerInput") {
         // Same speaker as OnPlayerInput, so the echo of our own event is deduplicated.
-        Chronicle::GetSingleton()->SendMessage("player", PlayerDisplayName(), strArg);
+        Chronicle::GetSingleton()->SendMessage("player", PlayerDisplayName(), strArg, {}, world);
     }
     }
 }
@@ -328,8 +328,17 @@ RE::BSEventNotifyControl SkyrimNetEventSink::ProcessEvent(
     if (!a_event || !ChronicleModEvent(a_event->eventName.c_str())) {
         return RE::BSEventNotifyControl::kContinue;
     }
-    GameThread::Post([name = std::string(a_event->eventName.c_str()), arg = std::string(a_event->strArg.c_str())] {
-        HandleModEvent(name, arg);
+    // The world it was sent in goes with it, and no game loaded means no line (CHRON-51).
+    auto* chronicle = Chronicle::GetSingleton();
+    if (!chronicle->IsGameLoaded()) return RE::BSEventNotifyControl::kContinue;
+    const auto world = chronicle->WorldRevision();
+    GameThread::Post([name = std::string(a_event->eventName.c_str()), arg = std::string(a_event->strArg.c_str()), world] {
+        auto* self = Chronicle::GetSingleton();
+        if (!ChronicleRuntime::SameWorld(world, self->WorldRevision(), self->IsGameLoaded())) {
+            spdlog::info("Chronicle: mod event '{}' dropped: a game was loaded since it was sent", name);
+            return;
+        }
+        HandleModEvent(name, arg, world);
     });
     return RE::BSEventNotifyControl::kContinue;
 }

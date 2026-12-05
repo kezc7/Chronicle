@@ -101,10 +101,13 @@ public:
 
     // Any thread. a_attribution carries what capture knows about the speaker
     // and topic, for Chronicle_API.h subscribers and the history.
+    // a_world: the world revision the line was captured in (CHRON-51); a line
+    // from an earlier world is dropped. The default is the world now.
     void SendMessage(std::string_view a_channel,
                      std::string_view a_speaker,
                      std::string_view a_message,
-                     ChronicleHistory::Attribution a_attribution = {});
+                     ChronicleHistory::Attribution a_attribution = {},
+                     std::uint64_t a_world = ChronicleRuntime::kCurrentWorld);
     // Game thread. The line goes to the box and on to SkyrimNet, as typing it would.
     void SubmitChat(std::string_view a_text, ChronicleSkyrimNet::Pick a_pick = {});
 

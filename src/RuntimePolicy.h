@@ -31,6 +31,14 @@
 
 namespace ChronicleRuntime
 {
+    // CHRON-51: work queued for the game thread belongs to the world it was
+    // queued in. kCurrentWorld means "the world now" (the caller had none).
+    inline constexpr std::uint64_t kCurrentWorld = ~std::uint64_t{ 0 };
+    inline bool SameWorld(std::uint64_t queuedIn, std::uint64_t now, bool loaded) noexcept
+    {
+        return loaded && (queuedIn == kCurrentWorld || queuedIn == now);
+    }
+
     // Dialogue radius is measured in Skyrim world units. Zero disables the
     // filter so older settings keep the existing unlimited behaviour.
     inline constexpr float kMaxDialogueRadius = 5000.0F;

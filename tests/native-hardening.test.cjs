@@ -102,3 +102,22 @@ test('CHRON-50: the writer stays within what the reader takes, one line is cappe
   assert.match(writer, /backup \+= L"\.bak";[\s\S]{0,200}MoveFileExW\(path\.c_str\(\), backup\.c_str\(\)/, 'an oversized file is kept as .bak');
   assert.match(src('Chronicle.cpp'), /message = ChronicleUtf8::Cut\(message, ChronicleHistory::kMaxLineBytes\);/);
 });
+
+test('CHRON-51: a mod event keeps the world it was sent in, all the way to the history', () => {
+  const events = src('Events.cpp');
+  const sink = body(events, 'RE::BSEventNotifyControl SkyrimNetEventSink::ProcessEvent(\n    const SKSE::ModCallbackEvent* a_event,\n    RE::BSTEventSource<SKSE::ModCallbackEvent>*)');
+  assert.match(sink, /if \(!chronicle->IsGameLoaded\(\)\) return RE::BSEventNotifyControl::kContinue;/, 'no game, no line');
+  assert.ok(sink.indexOf('const auto world = chronicle->WorldRevision();') < sink.indexOf('GameThread::Post('), 'captured before the post');
+  assert.match(sink, /ChronicleRuntime::SameWorld\(world, self->WorldRevision\(\), self->IsGameLoaded\(\)\)/, 'checked when it runs');
+  const handler = events.slice(events.indexOf('void HandleModEvent('), events.indexOf('RE::BSEventNotifyControl SkyrimNetEventSink::ProcessEvent'));
+  const sends = handler.match(/SendMessage\(/g) || [];
+  assert.ok(sends.length >= 7);
+  assert.equal((handler.match(/, \{\}, world\);/g) || []).length, sends.length, 'every line from a mod event carries its world');
+  const chronicle = src('Chronicle.cpp');
+  assert.match(chronicle, /if \(!ChronicleRuntime::SameWorld\(world, m_worldRevision\.load\(\), m_gameLoaded\.load\(\)\)\) return;/);
+  assert.match(chronicle, /const auto revision = world == ChronicleRuntime::kCurrentWorld \? m_worldRevision\.load\(\) : world;/, 'the line keeps the world it came with');
+  for (const name of ['playerInput', 'consoleCommand']) {
+    const at = chronicle.indexOf(`RegisterListener("${name}"`);
+    assert.match(chronicle.slice(at, at + 400), /world = GetSingleton\(\)->WorldRevision\(\)\][\s\S]*WorldRevision\(\) != world/, `${name} keeps the world it was typed in`);
+  }
+});

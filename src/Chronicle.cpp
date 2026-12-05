@@ -213,11 +213,26 @@ void Chronicle::OnViewReady()
 {
     auto& host = UiHost();
     if (!host.ViewValid()) return;
+    // A line or command typed before a load is not run in the next world (CHRON-51).
     host.RegisterListener("playerInput", [](const char* text) {
-        if (text) MainTask([payload = std::string(text)] { GetSingleton()->OnPlayerInput(payload); });
+        if (!text) return;
+        MainTask([payload = std::string(text), world = GetSingleton()->WorldRevision()] {
+            if (GetSingleton()->WorldRevision() != world) {
+                spdlog::info("Chronicle: chat submit dropped: a game was loaded since it was typed");
+                return;
+            }
+            GetSingleton()->OnPlayerInput(payload);
+        });
     });
     host.RegisterListener("consoleCommand", [](const char* text) {
-        if (text) MainTask([payload = std::string(text)] { GetSingleton()->OnConsoleCommand(payload); });
+        if (!text) return;
+        MainTask([payload = std::string(text), world = GetSingleton()->WorldRevision()] {
+            if (GetSingleton()->WorldRevision() != world) {
+                spdlog::info("Chronicle: console command dropped: a game was loaded since it was typed");
+                return;
+            }
+            GetSingleton()->OnConsoleCommand(payload);
+        });
     });
     host.RegisterListener("settingsChanged", [](const char* text) {
         if (text) MainTask([payload = std::string(text)] { GetSingleton()->OnSettingsChanged(payload); });
@@ -644,12 +659,14 @@ void Chronicle::RequestUnfocus()
 }
 
 void Chronicle::SendMessage(std::string_view channel, std::string_view speaker, std::string_view message,
-    ChronicleHistory::Attribution attribution)
+    ChronicleHistory::Attribution attribution, std::uint64_t world)
 {
     // Always copy/sanitize before the borrowed strings leave the producer.
     // Every game event and UI delivery is then serialized on the main thread.
     try {
-        const auto revision = m_worldRevision.load();
+        // The world the line was captured in, not the one this runs in (CHRON-51).
+        if (!ChronicleRuntime::SameWorld(world, m_worldRevision.load(), m_gameLoaded.load())) return;
+        const auto revision = world == ChronicleRuntime::kCurrentWorld ? m_worldRevision.load() : world;
         // SkyrimNet text, not the player's own dialogue choices ("[Persuade] ..."):
         // voice directions are dropped and a narrated action inside a reply
         // becomes its own narrator line, in order.
@@ -664,9 +681,9 @@ void Chronicle::SendMessage(std::string_view channel, std::string_view speaker, 
                     for (const auto& segment : segments) {
                         if (segment.narration) {
                             SendMessage("narrator", Text(ChronicleRuntime::Phrase::Narrator), segment.text,
-                                ChronicleHistory::Attribution{ {}, {}, {}, {}, attribution.source, attribution.distance });
+                                ChronicleHistory::Attribution{ {}, {}, {}, {}, attribution.source, attribution.distance }, revision);
                         } else {
-                            SendMessage(channel, speaker, segment.text, attribution);
+                            SendMessage(channel, speaker, segment.text, attribution, revision);
                         }
                     }
                     return;
