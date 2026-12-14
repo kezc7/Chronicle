@@ -155,18 +155,21 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
             break;
         case SKSE::MessagingInterface::kPostPostLoad:
             DovahHubModule::Register();
-            DovahMenuModule::Register();
+            DovahMenuModule::Register(false);
             break;
         case SKSE::MessagingInterface::kDataLoaded:
+            DovahMenuModule::Register(false);  // CHRON-59: ask again if the menu answered late
             Chronicle::GetSingleton()->OnDataLoaded();
             break;
         case SKSE::MessagingInterface::kPreLoadGame:
             Chronicle::GetSingleton()->OnPreLoadGame();
             break;
         case SKSE::MessagingInterface::kPostLoadGame:
+            DovahMenuModule::Register(true);
             Chronicle::GetSingleton()->OnPostLoadGame();
             break;
         case SKSE::MessagingInterface::kNewGame:
+            DovahMenuModule::Register(true);
             Chronicle::GetSingleton()->OnPostLoadGame();
             break;
         case SKSE::MessagingInterface::kSaveGame:

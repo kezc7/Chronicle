@@ -143,7 +143,9 @@ long new branch can push out folded lines there; DovahHub's tab keeps the last 1
 ### Chronicle in DovahMenu
 
 With DovahMenu installed, Chronicle registers its own entry in DovahMenu's list,
-the same on the PrismaUI and Magelight builds. It is greyed out until a game is
+the same on the PrismaUI and Magelight builds. DovahMenu can be its own mod or the
+one built into DovahHub 0.99.37 and later (its mod menus list); `Chronicle.log` says
+which one answered. It is greyed out until a game is
 loaded; opening it shows the chat box (also if the show/hide key hid it) and opens
 Chronicle's settings. The entry shows the settings key (Shift + the settings hotkey);
 the chat bar stays on the input hotkey.
@@ -197,7 +199,7 @@ history files and removes it again. It never runs on its own.
 | `saveleak.mainmenu`, `saveleak.newgame` | Skipped: they need a quit to the Main Menu or a New Game |
 | `pad` | The controller can reach the window: on PrismaUI the window sees a pad; on Magelight the gamepad layer is on and a pad is connected. Names the open combo. Skipped with no controller connected |
 | `dovahhub.module` | Chronicle's DovahHub tab answers a history request for this character (skipped without DovahHub) |
-| `dovahmenu.entry` | DovahMenu still knows Chronicle's entry, greyed or not as it should be, with the settings key (skipped without DovahMenu) |
+| `dovahmenu.entry` | DovahMenu still knows Chronicle's entry, greyed or not as it should be, with the settings key (skipped without DovahMenu, or when DovahHub's list is off) |
 
 Each step writes one line to `Chronicle.log` in the SKSE log folder, in the suite's
 format: `SELFTEST chronicle <step> PASS|FAIL|SKIP <detail>`, then
@@ -377,6 +379,9 @@ Thirty-fourth beta, PrismaUI and Magelight builds. Fixes from a playthrough of 1
   are unchanged.
 - The log no longer says the keyboard was handed back because focus didn't arrive in time when
   the window simply closed.
+- Chronicle is listed in DovahMenu again when the menu is the one built into DovahHub (0.99.37
+  and later). If the menu answers late, Chronicle asks again when the game's data is loaded and
+  at the first load.
 
 ## 1.4.32-beta
 

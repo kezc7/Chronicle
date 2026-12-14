@@ -25,12 +25,15 @@
 #include <string_view>
 
 // Chronicle's entry in DovahMenu's launcher list (DovahMenu_API.h), the same
-// on either UI host. A soft dependency: without DovahMenu.dll every call here
-// does nothing. Opening the entry shows the chat box and opens its input bar.
+// on either UI host. The menu is DovahMenu.dll or the one built into DovahHub
+// (0.99.37 and later). A soft dependency: without either, every call here does
+// nothing. Opening the entry shows the chat box and opens its input bar.
 namespace DovahMenuModule
 {
-    // Game thread, at kPostPostLoad.
-    void Register();
+    // Game thread, at kPostPostLoad, again at kDataLoaded and, the last time, at
+    // the first load (CHRON-59: a menu that answers late still gets the entry).
+    // Does nothing once a menu has answered. The setters below are kept until then.
+    void Register(bool a_lastTry);
 
     // Game thread. Greyed in the list until a game is loaded.
     void SetEnabled(bool a_enabled);

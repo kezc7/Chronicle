@@ -38,6 +38,9 @@ const HEADERS = [
   // RunOnGameThread, IsGameThread, GameThreadId, HasPump). The header only
   // ever appends, so this older copy keeps working with newer DovahHubs.
   {file: 'DovahHub_API.h', commit: '429628b', sha256: '05d3191953f413b86128c3be12ade1320a71b19acf293daa5baa04ac072c8900'},
+  // CHRON-59: DovahHub 0.99.37 and later have DovahMenu built in, and this copy
+  // asks DovahMenu.dll, then DovahHub.dll. The older copy asked DovahMenu.dll only.
+  {file: 'DovahMenu_API.h', commit: 'f11db53', sha256: 'b2639ba16f953e90458fc503cd5e583bc97022aee6b9b90d1d8f51fd67b28566'},
 ];
 
 const lfSha256 = file => crypto.createHash('sha256')
