@@ -54,3 +54,33 @@ test('every theme colour used by the stylesheet has a default value', () => {
   const defaults = css.match(/\nbody \{\s*--theme-font[\s\S]*?\n\}/)[0];
   for (const name of used) assert.match(defaults, new RegExp(`${name}\\s*:`), `${name} has no default`);
 });
+
+// CHRON-58: the suite's condensed face is hard to read in running text, so the
+// default theme sets chat lines, the chat bar and the settings' help text and
+// fields in a plain face installed with Windows. Tabs, headings and labels keep
+// the suite's face, and the CJK fallbacks still follow every font.
+test('running text is in a plain face; tabs, headings and labels keep the suite face', () => {
+  const rule = selector => {
+    const at = css.indexOf('\n' + selector + ' {');
+    assert.ok(at >= 0, `no rule for ${selector}`);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  assert.match(css, /body \{ --read-font: 'Segoe UI', Tahoma, Arial, sans-serif; \}/);
+  const defaults = css.match(/\nbody \{\s*--theme-font[\s\S]*?\n\}/)[0];
+  assert.match(defaults, /--theme-font: var\(--dv-font\);/, 'the suite face stays the theme font');
+  assert.match(defaults, /--theme-body-font: var\(--read-font\);/);
+  for (const theme of ['daedric', 'dwemer', 'classic-mmo', 'modern']) {
+    const block = css.match(new RegExp(`body\\[data-theme="${theme}"\\] \\{[\\s\\S]*?\\n\\}`))[0];
+    assert.match(block, /--theme-body-font: var\(--theme-font\);/, `${theme} keeps its own face for chat text`);
+  }
+  assert.match(rule('.message'), /font-family: var\(--theme-body-font\), var\(--font-cjk\);/);
+  assert.match(rule('#chat-input'), /font-family: var\(--theme-body-font\), var\(--font-cjk\);/);
+  assert.match(css, /#interaction-tools #history-search \{ font-family: var\(--theme-body-font\), var\(--font-cjk\); \}/);
+  assert.match(css, /\.sp-section-hint \{[^}]*font-family: var\(--read-font\), var\(--font-cjk\);/);
+  assert.match(css, /#settings-panel \.dv-setting-row__label small \{ font-family: var\(--read-font\), var\(--font-cjk\);/);
+  assert.match(rule('.sp-field'), /font: 400 \.95rem var\(--read-font\), var\(--font-cjk\);/);
+  // The suite face stays where the look comes from.
+  assert.match(rule('#chronicle-window'), /font-family: var\(--theme-font\), var\(--font-cjk\);/, 'tabs and buttons inherit the theme font');
+  assert.match(rule('.tab'), /font-family: inherit;/);
+  assert.match(rule('#input-bar.console-target #chat-input').replace(/^\n/, ''), /Consolas/, 'the Console target keeps its monospace face');
+});

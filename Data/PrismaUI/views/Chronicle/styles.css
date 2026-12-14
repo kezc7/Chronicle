@@ -114,6 +114,7 @@ body.interacting #interaction-tools { display: flex; }
   border: 1px solid var(--theme-control-border); border-radius: var(--theme-input-radius);
   padding: 3px; font-size: 11px; font-family: var(--theme-font), var(--font-cjk);
 }
+#interaction-tools #history-search { font-family: var(--theme-body-font), var(--font-cjk); }  /* typed text (CHRON-58) */
 #copy-output { width: 100%; min-height: 70px; color: var(--theme-control-text); background: var(--theme-control-bg); user-select: text; }
 #status-text { color: var(--theme-status); font-size: 10px; padding: 3px 7px; flex-shrink: 0; }
 /* The pad's prompts: only while the window is open and the pad is the input in use. They take the
@@ -146,6 +147,7 @@ body.interacting .message.fading { opacity: 1; }
 #message-list::-webkit-scrollbar-thumb { background: var(--theme-scrollbar); border-radius: 2px; }
 
 .message {
+  font-family: var(--theme-body-font), var(--font-cjk);
   font-size: var(--font-size, 13px);
   line-height: 1.4;
   word-break: break-word;
@@ -278,7 +280,7 @@ body.interacting .message.fading { opacity: 1; }
   border-radius: var(--theme-input-radius);
   color: var(--theme-input-text);
   font-size: var(--font-size, 13px);
-  font-family: inherit;
+  font-family: var(--theme-body-font), var(--font-cjk);
   padding: 3px 7px;
   outline: none;
 }
@@ -349,9 +351,15 @@ body.interacting .message.fading { opacity: 1; }
 body { --font-cjk: 'Microsoft YaHei', 'Yu Gothic UI', 'Meiryo', 'Malgun Gothic', 'Microsoft JhengHei'; }
 html:lang(ja) body { --font-cjk: 'Yu Gothic UI', 'Meiryo', 'Microsoft YaHei', 'Malgun Gothic'; }
 html:lang(ko) body { --font-cjk: 'Malgun Gothic', 'Microsoft YaHei', 'Yu Gothic UI', 'Meiryo'; }
+/* CHRON-58: running text (chat lines, the chat bar, the settings' hints and
+   fields) in a plain face installed with Windows; the condensed suite face is
+   kept for tabs, headings and labels. A theme with its own font uses it for
+   chat text too (--theme-body-font). */
+body { --read-font: 'Segoe UI', Tahoma, Arial, sans-serif; }
 /* The default (Skyrim) theme: the suite's type and colours (theme/dovah-theme.css). */
 body {
   --theme-font: var(--dv-font);
+  --theme-body-font: var(--read-font);
   --theme-window-bg: rgba(0, 0, 0, var(--opacity, 0.65));
   --theme-border: rgba(var(--dv-line-rgb), 0.3);
   --theme-radius: 0;
@@ -391,6 +399,7 @@ body {
 /* Daedric: near-black with deep crimson. */
 body[data-theme="daedric"] {
   --theme-font: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --theme-body-font: var(--theme-font);
   --theme-window-bg: rgba(14, 4, 6, var(--opacity, 0.65));
   --theme-border: rgba(170, 22, 34, 0.6);
   --theme-radius: 2px;
@@ -428,6 +437,7 @@ body[data-theme="daedric"] {
 /* Dwemer: dark bronze with brass. */
 body[data-theme="dwemer"] {
   --theme-font: Bahnschrift, 'Segoe UI', Arial, sans-serif;
+  --theme-body-font: var(--theme-font);
   --theme-window-bg: rgba(30, 21, 10, var(--opacity, 0.65));
   --theme-border: rgba(184, 140, 64, 0.65);
   --theme-radius: 3px;
@@ -466,6 +476,7 @@ body[data-theme="dwemer"] {
 /* Classic MMO: dark translucent panels, gold tab labels, square corners. */
 body[data-theme="classic-mmo"] {
   --theme-font: Arial, 'Segoe UI', sans-serif;
+  --theme-body-font: var(--theme-font);
   --theme-window-bg: rgba(0, 0, 0, var(--opacity, 0.65));
   --theme-border: rgba(255, 255, 255, 0.14);
   --theme-radius: 0;
@@ -501,6 +512,7 @@ body[data-theme="classic-mmo"] {
 /* Modern: neutral greys, thin borders, blue accent, rounded corners. */
 body[data-theme="modern"] {
   --theme-font: 'Segoe UI Variable Text', 'Segoe UI', Arial, sans-serif;
+  --theme-body-font: var(--theme-font);
   --theme-window-bg: rgba(24, 24, 27, var(--opacity, 0.65));
   --theme-border: rgba(255, 255, 255, 0.1);
   --theme-radius: 10px;
@@ -634,7 +646,9 @@ body[data-anchor="top-right"] #chronicle-window {
 .sp-section.active { display: block; }
 .sp-group { margin-top: 1.5rem; }
 .sp-group > .dv-kicker { margin-bottom: .1rem; }
-.sp-section-hint { margin: .55rem 0 .2rem; color: var(--dv-muted); font-size: .98rem; line-height: 1.45; }
+.sp-section-hint { margin: .55rem 0 .2rem; color: var(--dv-muted); font-family: var(--read-font), var(--font-cjk); font-size: .98rem; line-height: 1.45; }
+/* The kit's row help text (CHRON-58); the row's label (b) keeps the suite face. */
+#settings-panel .dv-setting-row__label small { font-family: var(--read-font), var(--font-cjk); letter-spacing: 0; }
 #sp-hotkey-status:empty { display: none; }
 #sp-hotkey-status.error { color: var(--dv-bad); }
 .dv-setting-row.sp-row-stacked { flex-direction: column; align-items: stretch; gap: .8rem; }
@@ -657,8 +671,8 @@ body[data-anchor="top-right"] #chronicle-window {
   border-radius: 0;
   background: var(--dv-control-fill);
   color: var(--dv-ink);
-  font: 400 .95rem var(--dv-font);
-  letter-spacing: .04em;
+  font: 400 .95rem var(--read-font), var(--font-cjk);
+  letter-spacing: 0;
   outline: none;
   user-select: text;
 }

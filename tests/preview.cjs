@@ -44,6 +44,13 @@ window.uiReady = () => setTimeout(() => {
     addMessage({channel:'system',speaker:'',message:'Game saved'});
     beginInteraction();
   }
+  // ?input=1 opens the chat bar with a line typed in it (screenshots only).
+  if (query.get('input')) {
+    addMessage({channel:'skyrimnet',speaker:'Lydia',message:'I would follow you into Oblivion itself, my Thane, but perhaps not before breakfast.'});
+    addMessage({channel:'system',speaker:'',message:'Skill increased: One-Handed 32'});
+    openInput();
+    document.getElementById('chat-input').value = 'Lydia, wait for me at the gate';
+  }
   if (query.get('settings')) {
     openSettings();
     const tab = document.querySelector('[data-sp="' + query.get('settings') + '"]');
