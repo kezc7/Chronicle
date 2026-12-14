@@ -92,6 +92,7 @@ function beginInteraction() {
   if (interactionOpen) return true;
   interactionOpen = true;
   focusPending = true;
+  pointerReported = false;
   document.body.classList.add('interacting');
   refreshSpeakerOptions();
   if (typeof renderPadPrompts === 'function') renderPadPrompts();
@@ -146,6 +147,19 @@ function syncEscapeLayer() {
 // The list is added to and removed from the body.
 if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.body) {
   new MutationObserver(syncEscapeLayer).observe(document.body, {childList: true});
+}
+
+// CHRON-56: the first mouse event of each open window is reported once, so the
+// log shows whether the host hands the mouse to the page at all.
+let pointerReported = false;
+function reportPointer(event) {
+  if (!interactionOpen || pointerReported || hostRole === 'hud') return;
+  pointerReported = true;
+  sendToGame('pointerSeen', event && event.type === 'mousedown' ? 'press' : 'move');
+}
+if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+  document.addEventListener('mousemove', reportPointer, true);
+  document.addEventListener('mousedown', reportPointer, true);
 }
 
 function focusResult(success, reason) {

@@ -261,6 +261,10 @@ void Chronicle::OnViewReady()
     host.RegisterListener("addresseeQuery", [](const char*) {
         MainTask([] { GetSingleton()->InvokeUI("setAddressee(" + ChronicleSkyrimNet::PreviewJson() + ")"); });
     });
+    host.RegisterListener("pointerSeen", [](const char* text) {
+        const bool press = text && std::string_view(text) == "press";
+        MainTask([press] { GetSingleton()->OnPointerSeen(press); });
+    });
     host.RegisterListener("padStyle", [](const char* text) {
         const bool navigation = text && std::string_view(text) == "navigation";
         MainTask([navigation] { GetSingleton()->SetPadStyle(navigation); });
@@ -507,10 +511,12 @@ void Chronicle::Tick()
     const bool focused = UiHost().HasFocus();
     if (m_hadFocus) {
         m_focusSeen = m_focusSeen || focused;
+        if (focused) m_captureArrived = true;
         const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - m_focusGrantedAt).count();
         if (ChronicleRuntime::FocusLost(focused, m_focusSeen, static_cast<int>(std::min<long long>(waited, 60000)))) {
             spdlog::info("Chronicle: focus {}", m_focusSeen ? "lost" : "never arrived");
+            EndPointerWatch();
             m_hadFocus = false;
             m_focusSeen = false;
             m_keyboardCapture = false;
@@ -593,6 +599,7 @@ void Chronicle::OnMenuOpenClose(std::string_view name, bool opening)
 void Chronicle::ForceCloseInput()
 {
     ++m_focusRevision; // invalidate any focus request queued before this menu/load
+    EndPointerWatch();
     m_hadFocus = false;
     m_focusSeen = false;
     m_keyboardCapture = false;
@@ -618,6 +625,34 @@ void Chronicle::SetEscapeLayer(bool open)
     UiHost().CaptureEscape(open);
 }
 
+// CHRON-56: on Magelight no click reached the window while keys did. The page
+// reports the first mouse event of each open window, and the log says whether
+// one came, for the first few windows of a session.
+namespace
+{
+    constexpr int kPointerLogs = 10;
+}
+
+void Chronicle::OnPointerSeen(bool press)
+{
+    GameThread::Check();
+    if (m_pointerSeen) return;
+    m_pointerSeen = true;  // the page reports only while its window is open
+    if (m_pointerLogs >= kPointerLogs) return;
+    ++m_pointerLogs;
+    spdlog::info("Chronicle: the mouse reaches Chronicle's window on {} (a {})", UiHost().Name(), press ? "click" : "move");
+}
+
+void Chronicle::EndPointerWatch()
+{
+    const bool watched = m_hadFocus && m_focusSeen;
+    const bool seen = m_pointerSeen;
+    m_pointerSeen = false;
+    if (!watched || seen || m_pointerLogs >= kPointerLogs) return;
+    ++m_pointerLogs;
+    spdlog::info("Chronicle: no mouse event reached Chronicle's window on {} while it was open", UiHost().Name());
+}
+
 void Chronicle::SetPadStyle(bool navigation)
 {
     UiHost().SetPadStyle(navigation);
@@ -639,9 +674,12 @@ void Chronicle::RequestFocus()
             InvokeUI("focusResult(false, 'focus.otherMod')");
             return;
         }
+        const bool fresh = !m_hadFocus;  // a new window, not a second request for this one
         const bool focused = host.Focus();
         m_hadFocus = focused;
         m_focusSeen = focused && host.HasFocus();
+        m_captureArrived = m_focusSeen;
+        if (fresh || !focused) m_pointerSeen = false;
         m_focusGrantedAt = std::chrono::steady_clock::now();
         m_keyboardCapture = focused;
         spdlog::info("Chronicle: focus request -> {}", focused ? "success" : "FAILED");
@@ -1006,6 +1044,7 @@ bool Chronicle::OnHotkey(std::uint32_t scanCode, bool shift)
 void Chronicle::HoldKeyboard()
 {
     m_captureSince = NowMs();
+    m_captureArrived = false;
     m_keyboardCapture = true;
 }
 
@@ -1017,9 +1056,24 @@ bool Chronicle::ShouldConsumeKeyboardInput()
     const bool own = UiHost().HasFocus();
     // In a conversation Chronicle's window opens over it, so that counts as free here.
     const bool free = m_gateKeysFree || m_gateDialogueOnly;
-    if (ChronicleRuntime::HoldsKeyboard(true, own, free, NowMs() - m_captureSince)) return true;
+    if (ChronicleRuntime::HoldsKeyboard(true, own, free, NowMs() - m_captureSince)) {
+        if (own) m_captureArrived = true;
+        return true;
+    }
     if (m_keyboardCapture.exchange(false)) {
-        spdlog::info("Chronicle: keyboard handed back to the game ({})", free ? "focus didn't arrive in time" : "a menu has it");
+        // CHRON-56: after the window has closed (Escape reaches Magelight before
+        // the pump hears of it) the keyboard simply goes back: nothing to log.
+        using ChronicleRuntime::CaptureEnd;
+        switch (ChronicleRuntime::CaptureEndReason(m_captureArrived.exchange(false), free)) {
+        case CaptureEnd::WindowClosed:
+            break;
+        case CaptureEnd::MenuOpened:
+            spdlog::info("Chronicle: keyboard handed back to the game (a menu has it)");
+            break;
+        case CaptureEnd::FocusLate:
+            spdlog::info("Chronicle: keyboard handed back to the game (focus didn't arrive in time)");
+            break;
+        }
     }
     return false;
 }

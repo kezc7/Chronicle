@@ -285,6 +285,7 @@ namespace
             ++m_handover;  // an export still in flight must not swap the HUD back over the panel
             m_panelActive = true;
             ApplyShown();
+            RaisePanel();
             const auto result = m_api->RequestUIMode(m_panel, kUIModeFlagNone);
             if (result != Result::Ok) {
                 spdlog::info("Chronicle: Magelight UI mode request -> {} {}", ResultName(result), LastError());
@@ -369,6 +370,33 @@ namespace
             }
             spdlog::info("Chronicle: Magelight {} view {} created from '{}'", name, created, page);
             return created;
+        }
+
+        // CHRON-56: Magelight gives the mouse to the topmost view under the
+        // pointer (a fullscreen view takes it anywhere on screen) and to the
+        // view holding UI mode only where no view takes it; keys always go to
+        // the holder. Within a layer views stack in the order they were made,
+        // and Chronicle makes its panel before any other mod's view, so a
+        // fullscreen view another mod keeps shown over the game sat above the
+        // panel and took every click while the keys still reached Chronicle.
+        // The panel goes to the top of its layer each time it opens.
+        void RaisePanel()
+        {
+            const auto result = m_api->RaiseView(m_panel);
+            if (result != Result::Ok) {
+                if (!m_raiseLogged) {
+                    spdlog::warn("Chronicle: Magelight would not raise the panel ({} {}); another mod's view may take its clicks",
+                        ResultName(result), LastError());
+                }
+                m_raiseLogged = true;
+                return;
+            }
+            if (m_raiseLogged) return;
+            m_raiseLogged = true;
+            std::uint64_t order = 0;
+            const bool known = m_api->GetViewOrder && m_api->GetViewOrder(m_panel, &order) == Result::Ok;
+            spdlog::info("Chronicle: Magelight panel raised to the top of its layer{} so the mouse reaches it",
+                known ? " (order " + std::to_string(order) + ")" : std::string());
         }
 
         // Game thread. A loaded game with the player in a cell.
@@ -544,6 +572,7 @@ namespace
         std::atomic<ViewId> m_panel{ 0 };
         std::atomic<ViewId> m_hud{ 0 };
         bool m_padLayer{ false };
+        bool m_raiseLogged{ false };    // game thread: the first raise of the panel is logged (CHRON-56)
         bool m_padNavigation{ false };  // the panel has the navigation style (CHRON-43)
         std::string m_padDetail{ "the gamepad layer was not set up" };
         std::atomic<bool> m_renderDead{ false };

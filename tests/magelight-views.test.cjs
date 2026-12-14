@@ -63,6 +63,7 @@ function setup() {
     focusReleased: () => calls.push('focusReleased'),
     uiReady: () => calls.push('uiReady'),
     settingsChanged: () => calls.push('settingsChanged'),
+    pointerSeen: value => calls.push('pointerSeen:' + value),
   };
   const context = vm.createContext({
     window, console: {error() {}},
@@ -93,7 +94,8 @@ function setup() {
   vm.runInContext(`nativeBootstrap({settings: null, warning: '', version: 'test', nativeHotkeys: true});
     setRuntime({loaded: true, profile: 'p', character: 'Dragonborn'}); setVisibility(true);`, context);
   calls.length = 0;
-  return {context, calls, keydown, nodes, stored};
+  const mouse = type => (documentListeners[type] || []).forEach(listener => listener({type, movementX: 1, movementY: 0}));
+  return {context, calls, keydown, mouse, nodes, stored};
 }
 
 test('the hud copy never asks for focus, releases it, or saves', () => {
@@ -194,4 +196,49 @@ test('a line that reaches the hud after the panel snapshot is kept', () => {
   // A second handover, now with the line in the snapshot, does not double it.
   assert.equal(hud.importViewState(JSON.parse(panel.exportViewState())), true);
   assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(messages.map(entry => entry.message))', hud)), ['One', 'Hello']);
+});
+
+// CHRON-56: on Magelight no click reached the panel while keys did. Magelight
+// gives the mouse to the topmost view under the pointer and keys to the view
+// holding UI mode; views in one layer stack in the order they were made, and
+// Chronicle's panel is made before any other mod's. The panel goes to the top
+// of its layer before each UI mode request, and the page reports its first
+// mouse event of each open window so the log shows whether the mouse came.
+test('native: the panel is raised to the top of its layer before it asks for UI mode', () => {
+  const magelight = fs.readFileSync(path.join(__dirname, '../src/UiHostMagelight.cpp'), 'utf8');
+  assert.match(magelight, /m_panelActive = true;\s*ApplyShown\(\);\s*RaisePanel\(\);\s*const auto result = m_api->RequestUIMode\(m_panel, /);
+  assert.match(magelight, /void RaisePanel\(\)\s*\{\s*const auto result = m_api->RaiseView\(m_panel\);/);
+  const chronicle = fs.readFileSync(path.join(__dirname, '../src/Chronicle.cpp'), 'utf8');
+  assert.match(chronicle, /RegisterListener\("pointerSeen", \[\]\(const char\* text\) \{\s*const bool press = text && std::string_view\(text\) == "press";\s*MainTask\(/);
+  assert.match(fs.readFileSync(path.join(view, 'bridge.js'), 'utf8'), /'pointerSeen'\]/);
+  // The keyboard going back after the window closed is the usual end, not "focus didn't arrive".
+  assert.match(chronicle, /case CaptureEnd::WindowClosed:\s*break;/);
+  assert.match(chronicle, /case CaptureEnd::FocusLate:\s*spdlog::info\("Chronicle: keyboard handed back to the game \(focus didn't arrive in time\)"\);/);
+  assert.equal((chronicle.match(/focus didn't arrive in time/g) || []).length, 1);
+});
+
+test('the panel reports its first mouse event once per open window; the hud copy never does', () => {
+  const {context, calls, mouse} = setup();
+  context.setHostRole('panel');
+  mouse('mousemove');
+  assert.deepEqual(calls, [], 'nothing while the window is closed');
+  context.nativeHotkey('interact');
+  context.focusResult(true, 'focus.active');
+  calls.length = 0;
+  mouse('mousedown');
+  mouse('mousemove');
+  mouse('mousedown');
+  assert.deepEqual(calls, ['pointerSeen:press'], 'once, and a click says so');
+  context.closeInteraction();
+  context.nativeHotkey('interact');
+  context.focusResult(true, 'focus.active');
+  calls.length = 0;
+  mouse('mousemove');
+  assert.deepEqual(calls, ['pointerSeen:move'], 'again for the next window');
+
+  const hud = setup();
+  hud.context.setHostRole('hud');
+  hud.context.beginInteraction();
+  hud.mouse('mousedown');
+  assert.deepEqual(hud.calls, []);
 });

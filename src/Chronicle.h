@@ -172,6 +172,8 @@ private:
     void RequestFocus();
     void RequestUnfocus();
     void SetEscapeLayer(bool open);  // game thread: a list or menu over the window opened or closed (CHRON-32, CHRON-57)
+    void OnPointerSeen(bool press);  // game thread: the page saw its first mouse event of this window (CHRON-56)
+    void EndPointerWatch();          // game thread: an open window ends
     void SetPadStyle(bool navigation);  // game thread: the page's pad style on Magelight (CHRON-43)
     void ToggleUserHidden();
     void UpdateVisibility();
@@ -215,6 +217,10 @@ private:
     std::atomic<std::uint64_t> m_worldRevision{ 0 };
     bool m_hadFocus{ false };   // Focus() succeeded for the current interaction
     bool m_focusSeen{ false };  // HasFocus() has reported it since then
+    // CHRON-56: whether a mouse event reached the page during the open window,
+    // logged for the first few windows of a session (game thread).
+    bool m_pointerSeen{ false };
+    int m_pointerLogs{ 0 };
     std::chrono::steady_clock::time_point m_focusGrantedAt;
     std::atomic<bool> m_bootstrapped{ false };
     // Read by the input sink on whatever thread input arrives on, so atomic.
@@ -228,6 +234,7 @@ private:
     std::atomic<bool> m_gateKeysFree{ false };    // no game menu or other window has the keyboard (State::KeysFree)
     std::atomic<bool> m_gateDialogueOnly{ false }; // only a conversation has it (State::DialogueOnly)
     std::atomic<std::int64_t> m_captureSince{ 0 }; // steady ms when m_keyboardCapture was last set
+    std::atomic<bool> m_captureArrived{ false };   // the window had the keyboard since then (CHRON-56)
     std::atomic<bool> m_gateUserHidden{ false };
     std::atomic<bool> m_escapeLayer{ false };  // read by the input sink on any thread
     std::atomic<int> m_menusOpening{ 0 };  // menus opened, not yet handled on the game thread (CHRON-53)

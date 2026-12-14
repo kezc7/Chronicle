@@ -553,6 +553,12 @@ int main()
         Require(!HoldsKeyboard(true, false, false, 100));
         Require(!HoldsKeyboard(true, false, true, kCaptureGraceMs));
         Require(!HoldsKeyboard(false, true, true, 0));
+        // CHRON-56: a window that had the keyboard and closed hands it back quietly;
+        // only a menu or focus that never came is worth a log line.
+        Require(CaptureEndReason(true, true) == CaptureEnd::WindowClosed);
+        Require(CaptureEndReason(true, false) == CaptureEnd::WindowClosed);
+        Require(CaptureEndReason(false, false) == CaptureEnd::MenuOpened);
+        Require(CaptureEndReason(false, true) == CaptureEnd::FocusLate);
     }
     // The controller combo that opens the window (CHRON-17).
     {

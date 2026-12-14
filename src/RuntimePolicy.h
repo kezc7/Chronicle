@@ -1076,6 +1076,17 @@ namespace ChronicleRuntime
         return keysFree && msSinceCapture >= 0 && msSinceCapture < kCaptureGraceMs;
     }
 
+    // Why a held keyboard went back to the game. The window had it and closed
+    // (Escape or the host closed it before the pump heard): the usual end, so
+    // not logged (CHRON-56). Otherwise a menu took it, or focus never came.
+    enum class CaptureEnd : std::uint8_t { WindowClosed, MenuOpened, FocusLate };
+
+    inline CaptureEnd CaptureEndReason(bool focusArrived, bool keysFree)
+    {
+        if (focusArrived) return CaptureEnd::WindowClosed;
+        return keysFree ? CaptureEnd::FocusLate : CaptureEnd::MenuOpened;
+    }
+
     // PrismaUI's Focus() can succeed before HasFocus() reports the view as
     // focused. Focus counts as lost only once it was seen, or when it never
     // arrives within the grace period; earlier ticks would close a panel

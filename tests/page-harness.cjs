@@ -27,7 +27,7 @@ const html = fs.readFileSync(path.join(view, 'index.html'), 'utf8');
 const sources = ['dropdowns.js', 'i18n.js', 'bridge.js', 'controls.js', 'pad.js', 'script.js']
   .map(name => [name, fs.readFileSync(path.join(view, name), 'utf8')]);
 const CALLS = ['focusAcquired', 'focusReleased', 'uiReady', 'diagnostics', 'settingsChanged', 'playerInput', 'consoleCommand',
-  'exportHistory', 'historyImport', 'historyCleared', 'selfTestReply', 'escapeLayer', 'padStyle', 'commandsQuery', 'addresseeQuery'];
+  'exportHistory', 'historyImport', 'historyCleared', 'selfTestReply', 'escapeLayer', 'padStyle', 'commandsQuery', 'addresseeQuery', 'pointerSeen'];
 
 function page({settings = {general: {language: 'en'}, window: {}, channels: {}}, lines = [], host = 'PrismaUI'} = {}) {
   const sent = [];
