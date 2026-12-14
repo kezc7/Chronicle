@@ -1,4 +1,4 @@
-# Chronicle 1.4.32
+# Chronicle 1.4.33
 
 Chronicle is an in-game Skyrim SE chatbox and message log. It uses PrismaUI
 for the overlay and CommonLibSSE-NG for the native SKSE plugin.
@@ -361,6 +361,22 @@ files; obtain those separately under their own licenses.
 For browser development, `node tests/preview.cjs` serves a local preview with mock
 native callbacks at `http://127.0.0.1:47831`. Browser checks cannot validate Skyrim's
 actual cursor routing, menu events, or SKSE serialization; those need an in-game run.
+
+## 1.4.33-beta
+
+Thirty-fourth beta, PrismaUI and Magelight builds. Fixes from a playthrough of 1.4.32.
+
+- Magelight: Chronicle's window is lifted above other mods' views each time it opens, so the
+  mouse can reach the settings cog and the settings panel. `Chronicle.log` now says once per
+  window whether the mouse reached it, which helps if a click still goes missing.
+- Escape (or B on a controller) goes back to the game in one press from the chat bar, from
+  settings and from the window. An open list, channel menu or `/` command list still closes
+  first on its own.
+- The default theme shows chat lines, the chat bar and the settings' help text in a plain,
+  easier-to-read face. Tabs, headings and labels keep the suite's face, and the other themes
+  are unchanged.
+- The log no longer says the keyboard was handed back because focus didn't arrive in time when
+  the window simply closed.
 
 ## 1.4.32-beta
 
