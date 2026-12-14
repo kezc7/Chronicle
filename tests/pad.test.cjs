@@ -188,14 +188,13 @@ test('A, then up, picks the latest command, which goes back on its own channel',
   assert.deepEqual(calls.filter(call => Array.isArray(call)), [['consoleCommand', 'coc whiterun']]);
 });
 
-test('B closes the chat bar first, then the window', () => {
+test('B in the chat bar goes back to the game in one press (CHRON-57)', () => {
   const {context, calls, press, plug, tick, open} = setup();
   plug(); open(); tick();
   press(A); tick(); press(); tick();
-  press(B); tick(); press(); tick();
-  assert.equal(vm.runInContext('inputOpen', context), false);
-  assert.equal(vm.runInContext('interactionOpen', context), true);
+  assert.equal(vm.runInContext('inputOpen', context), true);
   press(B); tick();
+  assert.equal(vm.runInContext('inputOpen', context), false);
   assert.equal(vm.runInContext('interactionOpen', context), false);
   assert.ok(calls.includes('focusReleased'));
 });
@@ -260,7 +259,7 @@ test('the prompts name the buttons each host gives the page, most needed first',
   assert.deepEqual(labels(prisma.nodes.get('pad-prompts')),
     ['A Recent commands', 'B Close', 'LB RB Channel', '↑ ↓ Scroll', 'Y Speaker', 'X Newest']);
   vm.runInContext('openInput()', prisma.context);
-  assert.deepEqual(labels(prisma.nodes.get('pad-prompts')), ['↑ ↓ Recent commands', 'A Send', 'B Cancel', 'LB RB Channel']);
+  assert.deepEqual(labels(prisma.nodes.get('pad-prompts')), ['↑ ↓ Recent commands', 'A Send', 'B Close', 'LB RB Channel']);
   const magelight = setup({host: 'Magelight'});
   magelight.open();
   assert.deepEqual(labels(magelight.nodes.get('pad-prompts')),

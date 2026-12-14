@@ -85,7 +85,7 @@ function padAction(action) {
     // The commands under "/" take up, down and A first (CHRON-45); Y picks who to talk to (CHRON-46).
     if ((action === 'up' || action === 'down') && completeOpen()) { moveComplete(action === 'down' ? 1 : -1); return true; }
     if (action === 'accept' && acceptComplete()) return true;
-    if (action === 'cancel' && completeOpen()) { hideComplete(); return true; }
+    if (action === 'cancel') { stepBack(); renderPadPrompts(); return true; }  // the "/" commands first (CHRON-57)
     if (action === 'tertiary') { cycleAddressee(1); return true; }
     if (action === 'up' || action === 'down') { recallInput(action === 'up' ? 1 : -1); return true; }
     if (action === 'previousTab' || action === 'nextTab') {
@@ -93,7 +93,6 @@ function padAction(action) {
       return true;
     }
     if (action === 'accept') { submitInput(); return true; }
-    if (action === 'cancel') { closeInput(); renderPadPrompts(); return true; }
     return false;
   }
   switch (action) {
@@ -193,7 +192,7 @@ function padSettingsAction(action) {
   const el = controls.includes(padState.settingsAt) ? padState.settingsAt : null;
   if (!el && padState.settingsAt) padSettingsFocus(null);  // its tab was closed
   switch (action) {
-  case 'cancel': backFromSettings(); return true;  // one level back (CHRON-43)
+  case 'cancel': stepBack(); return true;  // back to the game (CHRON-57)
   case 'up': case 'down':
     if (controls.length) padSettingsFocus(padStep(controls, el, action === 'down' ? 1 : -1));
     return true;
@@ -238,7 +237,7 @@ function renderPadPrompts() {
   const prompts = inputOpen ? [
     padPrompt(['↑', '↓'], 'pad.recent'),
     padPrompt(['A'], 'pad.send'),
-    padPrompt(['B'], typed ? 'pad.close' : 'pad.cancel'),
+    padPrompt(['B'], 'pad.close'),  // back to the game (CHRON-57)
     ...(typed ? [] : [padPrompt(tabs, 'pad.channel')]),
   ] : [
     padPrompt(['A'], 'pad.recent'),

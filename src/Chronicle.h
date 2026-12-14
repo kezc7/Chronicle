@@ -171,7 +171,7 @@ private:
     void FlushPendingUI();
     void RequestFocus();
     void RequestUnfocus();
-    void SetEscapeLayer(bool open);  // game thread: a layer above the window opened or closed (CHRON-32, CHRON-43)
+    void SetEscapeLayer(bool open);  // game thread: a list or menu over the window opened or closed (CHRON-32, CHRON-57)
     void SetPadStyle(bool navigation);  // game thread: the page's pad style on Magelight (CHRON-43)
     void ToggleUserHidden();
     void UpdateVisibility();

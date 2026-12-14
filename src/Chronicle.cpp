@@ -608,9 +608,10 @@ void Chronicle::ForceCloseInput()
     InvokeUI("closeInteraction(false)");
 }
 
-// Game thread. While the page has a layer open above the chat window (a list,
-// Settings or the chat bar), Escape (and B on Magelight) closes that layer
-// there instead of the whole interaction (CHRON-32, CHRON-43).
+// Game thread. While the page has a small layer open over the chat window (a
+// list, the chat bar's channel menu or its "/" commands), Escape (and B on
+// Magelight) closes that layer there instead of the whole interaction
+// (CHRON-32, CHRON-57).
 void Chronicle::SetEscapeLayer(bool open)
 {
     if (m_escapeLayer.exchange(open) == open) return;

@@ -12,10 +12,12 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. See LICENSE.
 
-// CHRON-43: Escape and B close one level at a time (an open list, then Settings
-// or the chat bar, then the chat window, back to the game), on both hosts, and
-// on Magelight every pad button reaches the page once its gamepad helper is
-// there (the navigation style). Runs the real index.html.
+// CHRON-57: Escape and B go back to the game in one press from the chat bar,
+// from Settings and from the window, on both hosts. Only an open list, the chat
+// bar's channel menu or its "/" commands close alone first (CHRON-32), and the
+// page tells native only about those, so native and Magelight leave Escape to
+// the page just then. On Magelight every pad button reaches the page once its
+// gamepad helper is there (the navigation style; CHRON-43). Runs the real index.html.
 
 'use strict';
 
@@ -72,53 +74,101 @@ function page({host = 'PrismaUI', role = 'full', helper = null, settings = {gene
   return {context, document, sent, state, escape, open, layers};
 }
 
-for (const host of ['PrismaUI', 'Magelight']) {
-  test(`${host}: Escape steps back from Settings to the chat window, then to the game`, () => {
-    const p = page({host, role: host === 'Magelight' ? 'panel' : 'full'});
-    p.open('settings');
-    assert.deepEqual(p.state(), {window: true, settings: true, input: false});
-    assert.deepEqual(p.layers(), ['1'], 'native leaves Escape to the page while Settings is open');
-    p.escape();
-    assert.deepEqual(p.state(), {window: true, settings: false, input: false}, 'Settings closed, the window stays');
-    assert.deepEqual(p.layers(), ['1', '0']);
-    p.escape();
-    assert.deepEqual(p.state(), {window: false, settings: false, input: false});
-    assert.ok(p.sent.some(([name]) => name === 'focusReleased'), 'back to the game');
-  });
+const closed = {window: false, settings: false, input: false};
+const released = p => p.sent.filter(([name]) => name === 'focusReleased').length;
 
-  test(`${host}: Escape closes the chat bar first, then the window`, () => {
-    const p = page({host, role: host === 'Magelight' ? 'panel' : 'full'});
+for (const host of ['PrismaUI', 'Magelight']) {
+  const role = host === 'Magelight' ? 'panel' : 'full';
+
+  test(`${host}: one Escape from the chat bar goes back to the game`, () => {
+    const p = page({host, role});
     p.open('input');
     assert.equal(p.state().input, true);
-    assert.deepEqual(p.layers(), ['1']);
+    assert.deepEqual(p.layers(), [], 'the chat bar alone leaves Escape to native and Magelight');
     p.escape();
-    assert.deepEqual(p.state(), {window: true, settings: false, input: false});
+    assert.deepEqual(p.state(), closed);
+    assert.equal(released(p), 1, 'back to the game');
+  });
+
+  test(`${host}: one Escape from Settings goes back to the game, and drops an unsaved preview`, () => {
+    const p = page({host, role});
+    p.open('settings');
+    assert.deepEqual(p.state(), {window: true, settings: true, input: false});
+    assert.deepEqual(p.layers(), []);
+    vm.runInContext("config.window.theme = 'daedric'; applyConfig()", p.context);
+    assert.equal(p.document.body.dataset.theme, 'daedric', 'previewed');
     p.escape();
-    assert.equal(p.state().window, false);
+    assert.deepEqual(p.state(), closed);
+    assert.equal(p.document.body.dataset.theme, 'skyrim', 'the preview went with it');
+    assert.equal(released(p), 1);
+  });
+
+  test(`${host}: one Escape from the window goes back to the game`, () => {
+    const p = page({host, role});
+    p.open('interact');
+    p.escape();
+    assert.deepEqual(p.state(), closed);
+  });
+
+  test(`${host}: an open channel menu closes first, then the game`, () => {
+    const p = page({host, role});
+    p.open('input');
+    p.document.getElementById('input-channel-label').click();
+    assert.equal(vm.runInContext('channelMenuOpen()', p.context), true);
+    assert.deepEqual(p.layers(), ['1'], 'native leaves Escape to the page while the menu is open');
+    p.escape();
+    assert.equal(vm.runInContext('channelMenuOpen()', p.context), false, 'the menu closed');
+    assert.equal(p.state().input, true, 'the chat bar stays');
+    assert.deepEqual(p.layers(), ['1', '0']);
+    assert.equal(released(p), 0);
+    p.escape();
+    assert.deepEqual(p.state(), closed);
+    assert.equal(released(p), 1);
   });
 }
 
-test('an open list in Settings closes first, then Settings, then the window', () => {
+test('an open list in Settings closes first, then the game', () => {
   const p = page();
   p.open('settings');
   p.document.getElementById('sp-theme').click();
   assert.equal(p.context.window.DovahHubChoices.isOpen(), true, 'the theme list opened');
+  p.context.syncEscapeLayer();  // the page's MutationObserver, which the stand-in doesn't run
+  assert.deepEqual(p.layers(), ['1']);
   p.escape();
   assert.equal(p.context.window.DovahHubChoices.isOpen(), false, 'the list closed');
   assert.equal(p.state().settings, true, 'Settings stay');
+  assert.equal(released(p), 0);
   p.escape();
-  assert.deepEqual(p.state(), {window: true, settings: false, input: false});
-  p.escape();
-  assert.equal(p.state().window, false);
+  assert.deepEqual(p.state(), closed);
+  assert.equal(released(p), 1);
 });
 
-test('B on the pad steps back from Settings the same way', () => {
+test('the "/" commands close first, then the game', () => {
+  const p = page();
+  p.open('input');
+  vm.runInContext("setCommands([{prefix: 'minipets', help: 'pets'}, {prefix: 'ds', help: 'stable'}])", p.context);
+  const input = p.document.getElementById('chat-input');
+  input.value = '/';
+  input.dispatchEvent(new Event('input', {bubbles: true}));
+  assert.equal(vm.runInContext('completeOpen()', p.context), true, 'the commands show');
+  assert.deepEqual(p.layers(), ['1']);
+  p.escape();
+  assert.equal(vm.runInContext('completeOpen()', p.context), false);
+  assert.equal(p.state().input, true);
+  assert.deepEqual(p.layers(), ['1', '0']);
+  p.escape();
+  assert.deepEqual(p.state(), closed);
+});
+
+test('B on the pad follows the same rule: back to the game from Settings and the chat bar', () => {
   const p = page();
   p.open('settings');
   vm.runInContext("padFire('cancel')", p.context);
-  assert.deepEqual(p.state(), {window: true, settings: false, input: false});
+  assert.deepEqual(p.state(), closed);
+  p.open('input');
   vm.runInContext("padFire('cancel')", p.context);
-  assert.equal(p.state().window, false);
+  assert.deepEqual(p.state(), closed);
+  assert.equal(released(p), 2);
 });
 
 test('the Close button still closes everything', () => {
@@ -159,9 +209,7 @@ test('Magelight with its gamepad helper: the panel asks for the navigation style
   pad.press('accept');
   assert.equal(p.state().input, true, 'A opens the chat bar');
   pad.press('cancel');
-  assert.equal(p.state().input, false, 'B steps back');
-  pad.press('cancel');
-  assert.equal(p.state().window, false);
+  assert.deepEqual(p.state(), closed, 'B goes back to the game (CHRON-57)');
 });
 
 test('without the helper, on the HUD copy, or with the setting off, the keys style stays', () => {

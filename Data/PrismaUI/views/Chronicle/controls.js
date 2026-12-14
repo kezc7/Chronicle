@@ -130,11 +130,14 @@ function closeInteraction(release = true) {
 // the list alone: the page tells native, which then leaves Escape to the page
 // and, on Magelight, has the panel take Escape from the host (CHRON-32).
 let escapeLayer = false;
-// A layer above the chat window is open: a list (CHRON-32), Settings or the chat
-// bar (CHRON-43). Escape and B are then the page's, to close that one layer.
+// A small layer over the chat window is open: a list (CHRON-32), the chat bar's
+// channel menu or its "/" commands. Escape and B are then the page's, to close
+// that layer alone. Anything else, the chat bar and Settings included, goes back
+// to the game in one press (CHRON-57).
 function syncEscapeLayer() {
   const list = typeof window !== 'undefined' && !!(window.DovahHubChoices && window.DovahHubChoices.isOpen());
-  const open = list || (typeof settingsOpen !== 'undefined' && settingsOpen) || (typeof inputOpen !== 'undefined' && inputOpen);
+  const open = list || (typeof channelMenuOpen === 'function' && channelMenuOpen()) ||
+    (typeof completeOpen === 'function' && completeOpen());
   if (open === escapeLayer) return open;
   escapeLayer = open;
   sendToGame('escapeLayer', open ? '1' : '0');

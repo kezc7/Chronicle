@@ -1024,7 +1024,7 @@ namespace ChronicleRuntime
         bool keysFree{ false };   // State::KeysFree: no menu or other window has the keyboard
         bool dialogueOnly{ false };  // State::DialogueOnly: only a conversation has it; Chronicle's keys work
         bool userHidden{ false };
-        bool pageLayer{ false };  // a list, Settings or the chat bar is open: Escape closes it there (CHRON-32, CHRON-43)
+        bool pageLayer{ false };  // a list, the channel menu or the "/" commands is open: Escape closes it there (CHRON-32, CHRON-57)
         bool menuOpening{ false };  // a menu opened and the pump hasn't handled it yet: the game's keys (CHRON-53)
         std::uint32_t toggleKey{ 0 };
         std::uint32_t settingsKey{ '0' };

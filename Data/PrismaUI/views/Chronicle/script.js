@@ -611,9 +611,15 @@ function enabledChannels() {
     .filter(channel => config.channels[channel]?.enabled);
 }
 
+function channelMenuOpen() {
+  const menu = document.getElementById('input-channel-menu');
+  return !!menu && !menu.classList.contains('hidden');
+}
+
 function closeChannelMenu() {
   document.getElementById('input-channel-menu').classList.add('hidden');
   document.getElementById('input-channel-label').setAttribute('aria-expanded', 'false');
+  syncEscapeLayer();
 }
 
 function toggleChannelMenu() {
@@ -637,6 +643,7 @@ function toggleChannelMenu() {
   menu.style.top = above ? '' : (anchor.bottom + 4) + 'px';
   menu.style.bottom = above ? (window.innerHeight - anchor.top + 4) + 'px' : '';
   label.setAttribute('aria-expanded', 'true');
+  syncEscapeLayer();
 }
 
 // Input bar
@@ -762,25 +769,14 @@ function closeSettings() {
 
 }
 
-// CHRON-43: Escape and B close one level at a time: an open list (the list
-// control takes Escape itself), then Settings or the chat bar, then the chat
-// window, back to the game. Settings closed this way leave the window open,
-// as the interact key opens it; the Close button still closes everything.
-function backFromSettings() {
-  if (!settingsOpen) return;
-  discardSettingsPreview();
-  settingsOpen = false;
-  padSettingsFocus(null);
-  document.getElementById('settings-overlay').classList.add('hidden');
-  syncEscapeLayer();
-  statusText(interactionHint());
-  if (typeof renderPadPrompts === 'function') renderPadPrompts();
-}
-
+// CHRON-57: Escape and B go back to the game in one press, from the chat bar,
+// from Settings (an unsaved preview is dropped, as Close does) and from the
+// window. Only a small layer over it closes alone first: an open list (the list
+// control takes Escape itself; CHRON-32), the chat bar's channel menu, or its
+// "/" commands. (CHRON-43 had Settings and the chat bar close one level at a time.)
 function stepBack() {
-  if (settingsOpen) backFromSettings();
-  else if (inputOpen && completeOpen()) hideComplete();
-  else if (inputOpen) closeInput();
+  if (inputOpen && completeOpen()) hideComplete();
+  else if (channelMenuOpen()) closeChannelMenu();
   else closeInteraction();
 }
 
@@ -1903,6 +1899,7 @@ function hideComplete() {
   if (box) { box.hidden = true; box.replaceChildren(); }
   completeItems = [];
   completeIndex = 0;
+  syncEscapeLayer();
 }
 function updateComplete() {
   const box = document.getElementById('input-complete');
@@ -1933,6 +1930,7 @@ function updateComplete() {
     return row;
   }));
   box.hidden = false;
+  syncEscapeLayer();
 }
 function moveComplete(step) {
   if (!completeItems.length) return;
