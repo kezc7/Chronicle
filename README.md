@@ -234,15 +234,16 @@ and `/selftest <its slug>` runs it.
 ## Requirements and installation
 
 Runs on these game versions, each with its own SKSE and Address Library. I play and test it
-on 1.6.1170. It's built for SE 1.5.97 and VR too, but untested there.
+on 1.6.1170. It's built for 1.7.104, SE 1.5.97 and VR too, but untested there.
 
 | Game | SKSE | Address Library |
 |---|---|---|
 | Skyrim Anniversary Edition 1.6.1170 | SKSE64 2.2.6 | Address Library for SKSE Plugins (AE) |
+| Skyrim Anniversary Edition 1.7.104, Steam's newest (untested) | SKSE64 2.3.1 | Address Library for SKSE Plugins (AE, 1.7.x) |
 | Skyrim Special Edition 1.5.97 (untested) | SKSE64 2.0.20 | Address Library for SKSE Plugins (SE) |
 | Skyrim VR 1.4.15 (untested) | SKSEVR 2.0.12 | VR Address Library for SKSEVR |
 
-Steam's 1.7.104 and every other version aren't supported. On one of those Chronicle writes
+Every other version isn't supported. On one of those Chronicle writes
 a single line to `Chronicle.log` and stays off for the session; it doesn't stop the game.
 
 It also needs one UI host: PrismaUI 1.3.0 or newer (this archive), or Magelight UI (the
@@ -289,6 +290,13 @@ Ninja and vcpkg themselves are taken from a Visual Studio 18 install. A build fo
 made with another compiler has to be emptied first; the script says so. `-Clean`
 (on `build.ps1` or `package.ps1`) empties it and builds everything again, but never
 when a git worktree lies inside it: the script stops and names the worktree.
+
+CommonLibSSE-NG 7.0.0 is built from source with Chronicle and isn't committed: copy
+upstream commit `8b032fa992750d654d6d38a33731714d8b86be1f`, unmodified, into
+`lib/commonlibsse-ng`, with the OpenVR v1.0.15 headers, licence and `openvr_api.lib`
+in its `extern/openvr` (the submodule at that commit). The build stops if the folder is
+missing or holds a CommonLibSSE-NG older than 7.0.0.
+
 Run `build.ps1` from PowerShell:
 
 ```powershell

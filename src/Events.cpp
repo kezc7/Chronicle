@@ -35,8 +35,8 @@ namespace
 {
     void Claim(RE::ButtonEvent* a_button)
     {
-        a_button->value = 0.0F;
-        a_button->heldDownSecs = 0.0F;
+        a_button->GetRuntimeData().value = 0.0F;  // CommonLibSSE-NG 7.0.0 keeps these behind GetRuntimeData
+        a_button->GetRuntimeData().heldDownSecs = 0.0F;
     }
 }
 
@@ -179,7 +179,7 @@ RE::BSEventNotifyControl TopicInfoEventSink::ProcessEvent(
     if (a_event && a_event->speakerRef) {
         const auto speaker = a_event->speakerRef->GetFormID();
         const auto info = a_event->topicInfoFormID;
-        const bool begin = a_event->type == 0;
+        const bool begin = a_event->type.get() == RE::TESTopicInfoEvent::TopicInfoEventType::kTopicBegin;
         GameThread::Post([this, speaker, info, begin, epoch = m_epoch.load()] {
             if (epoch != m_epoch) return;
             if (begin) {

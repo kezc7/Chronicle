@@ -83,20 +83,13 @@ private:
 
 // Native combat/death events involving the player. These keep the Combat
 // channel useful even when no external dialogue integration is installed.
-// This CommonLibSSE-NG only forward-declares the event (its source is in
-// ScriptEventSourceHolder); the layout is newer CommonLib's. Only read, never copied.
-namespace RE
-{
-    struct TESTopicInfoEvent
-    {
-        void* callback;                      // 00 BSTSmartPointer<REFREventCallbacks::IEventCallback>
-        NiPointer<TESObjectREFR> speakerRef; // 08
-        FormID topicInfoFormID;              // 10
-        std::uint32_t type;                  // 14 0 = topic begins, 1 = ends
-        std::uint16_t stage;                 // 18
-    };
-    static_assert(sizeof(TESTopicInfoEvent) == 0x20);
-}
+// CHRON-60: CommonLibSSE-NG 7.0.0 defines the event itself (3.6.0 only
+// forward-declared it, so Chronicle carried this layout). Only read, never
+// copied; the fields Chronicle reads stay where they were.
+static_assert(sizeof(RE::TESTopicInfoEvent) == 0x20);
+static_assert(offsetof(RE::TESTopicInfoEvent, speakerRef) == 0x08);
+static_assert(offsetof(RE::TESTopicInfoEvent, topicInfoFormID) == 0x10);
+static_assert(offsetof(RE::TESTopicInfoEvent, type) == 0x14);  // 0 = topic begins, 1 = ends
 
 // Which topic info each actor is saying, so a subtitle can carry its topic and
 // owner quest (Chronicle_API.h). Events may arrive on any thread: only the ids

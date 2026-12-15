@@ -127,7 +127,7 @@ test('CHRON-53: the input sink claims only its own events, and a menu closes the
   const events = src('Events.cpp');
   const sink = events.slice(events.indexOf('RE::BSEventNotifyControl ChronicleInputSink::ProcessEvent'), events.indexOf('namespace\n{\n    constexpr std::array<const char*, 4> kDefaultHudSubtitlePaths'));
   assert.doesNotMatch(sink, /kStop/, 'the batch always goes on');
-  assert.match(events, /void Claim\(RE::ButtonEvent\* a_button\)\s*\{\s*a_button->value = 0\.0F;\s*a_button->heldDownSecs = 0\.0F;/);
+  assert.match(events, /void Claim\(RE::ButtonEvent\* a_button\)\s*\{\s*a_button->GetRuntimeData\(\)\.value = 0\.0F;[^\n]*\s*a_button->GetRuntimeData\(\)\.heldDownSecs = 0\.0F;/);
   assert.match(sink, /if \(claim\) Claim\(button\);/);
   const menu = body(events, 'RE::BSEventNotifyControl MenuEventSink::ProcessEvent(\n    const RE::MenuOpenCloseEvent* a_event,\n    RE::BSTEventSource<RE::MenuOpenCloseEvent>*)');
   assert.ok(menu.indexOf('NoteMenuOpening()') >= 0 && menu.indexOf('NoteMenuOpening()') < menu.indexOf('GameThread::Post('), 'noted before the post');
@@ -146,5 +146,5 @@ test('CHRON-55: on a game version Chronicle isn\'t built for, it logs a line and
   assert.doesNotMatch(gate, /log_directory|REL::ID|RELOCATION_ID|REL::Relocation|spdlog/, 'nothing in it reads a game address');
   assert.match(gate, /Chronicle\.log/);
   assert.match(gate, /return false;\s*\}\s*\}\s*$/, 'it declines rather than failing');
-  assert.match(src('RuntimePolicy.h'), /if \(vr\) return major == 1 && minor == 4 && patch == 15;\s*return major == 1 && \(\(minor == 5 && patch == 97\) \|\| \(minor == 6 && patch == 1170\)\);/);
+  assert.match(src('RuntimePolicy.h'), /if \(vr\) return major == 1 && minor == 4 && patch == 15;\s*return major == 1 && \(\(minor == 5 && patch == 97\) \|\| \(minor == 6 && patch == 1170\) \|\| \(minor == 7 && patch == 104\)\);/);
 });

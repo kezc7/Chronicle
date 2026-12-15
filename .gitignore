@@ -35,3 +35,5 @@ vcpkg_installed/
 Thumbs.db
 Desktop.ini
 
+# CHRON-60: CommonLibSSE-NG 7.0.0 (8b032fa), a local copy built from source; not committed
+lib/commonlibsse-ng/

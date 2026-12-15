@@ -78,14 +78,43 @@ set(sources
     src/DovahMenuModule.cpp
     src/Api.cpp
     src/SelfTest.cpp
+    src/PluginDeclaration.cpp
 )
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${headers} ${sources})
 
-find_package(CommonLibSSE CONFIG REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
+# CHRON-60: CommonLibSSE-NG 7.0.0 (upstream 8b032fa, unmodified) is built from source in
+# lib/commonlibsse-ng, a local copy that is not committed. It reads the 1.7.x Address Library
+# (format 5) and moves the layouts that shifted in 1.7.99; vcpkg's 3.6.0 did neither.
+# Its dependencies (spdlog, fmt, rapidcsv, DirectXTK, DirectXMath) come from vcpkg.
+set(COMMONLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/commonlibsse-ng")
+if(NOT EXISTS "${COMMONLIB_DIR}/include/SKSE/Version.h")
+    message(FATAL_ERROR "CommonLibSSE-NG 7.0.0 (8b032fa) is missing from lib/commonlibsse-ng: copy it there (see README, Building)")
+endif()
+file(READ "${COMMONLIB_DIR}/include/SKSE/Version.h" commonlib_version_header)
+if(NOT commonlib_version_header MATCHES "RUNTIME_SSE_1_7_99")
+    message(FATAL_ERROR "lib/commonlibsse-ng is older than CommonLibSSE-NG 7.0.0: it can't read Skyrim 1.7.104's Address Library")
+endif()
+# One DLL for SE, AE and VR, as before. No prebuilt download, no tests, and no patch-safety
+# decoder (it would be fetched at configure time); the other suite DLLs build without it too.
+set(ENABLE_SKYRIM_SE ON CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_VR ON CACHE BOOL "" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(SKSE_SUPPORT_PATCH_SAFETY OFF CACHE BOOL "" FORCE)
+set(SKSE_SUPPORT_XBYAK OFF CACHE BOOL "" FORCE)
+set(COMMONLIB_PREBUILT OFF CACHE BOOL "" FORCE)
+add_subdirectory("${COMMONLIB_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/commonlibsse-ng" EXCLUDE_FROM_ALL)
 
-add_commonlibsse_plugin(${PROJECT_NAME} SOURCES ${headers} ${sources})
+find_package(nlohmann_json CONFIG REQUIRED)
+# The tests link spdlog themselves; CommonLib's own find_package is scoped to its folder.
+find_package(spdlog CONFIG REQUIRED)
+
+# The plugin's SKSE declaration is src/PluginDeclaration.cpp (vcpkg's helper wrote one before).
+add_library(${PROJECT_NAME} SHARED ${headers} ${sources})
+# CommonLibSSE-NG 7.0.0's headers bring in <Windows.h> before PCH.h's own defines are read,
+# so the DLL target sets them itself (both UI hosts used them already).
+target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 add_library("${PROJECT_NAME}::${PROJECT_NAME}" ALIAS "${PROJECT_NAME}")
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
@@ -95,6 +124,10 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 
 # Single version source: bump VERSION above for every build that is handed out.
 target_compile_definitions(${PROJECT_NAME} PRIVATE CHRONICLE_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    CHRONICLE_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+    CHRONICLE_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+    CHRONICLE_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 # The DLL's Windows FileVersion/ProductVersion, from the same VERSION.
 configure_file(src/version.rc.in "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
 target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/version.rc")

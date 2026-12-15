@@ -225,7 +225,9 @@ namespace
         auto* lists = RE::ProcessLists::GetSingleton();
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!lists || !player) return found;
-        lists->ForEachHighActor([&](RE::Actor& actor) {
+        lists->ForEachHighActor([&](RE::Actor* a_actor) {  // CommonLibSSE-NG 7.0.0 passes a pointer
+            if (!a_actor) return RE::BSContainer::ForEachResult::kContinue;
+            auto& actor = *a_actor;
             if (&actor != player && !actor.IsDead() && actor.Is3DLoaded()) {
                 const auto distance = DistanceToPlayer(&actor);
                 if (distance >= 0.0F && distance <= a_range && !NameOf(&actor).empty()) found.emplace_back(distance, &actor);

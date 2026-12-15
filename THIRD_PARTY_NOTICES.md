@@ -71,15 +71,20 @@ Chronicle reaches DovahMenu.dll through it at runtime only when DovahMenu is ins
 ## Build and link dependencies
 
 `Chronicle.dll` is statically linked with the libraries below, built by vcpkg from the
-baselines pinned in `vcpkg-configuration.json`. Each one's licence follows in full, as
-vcpkg installs it (`share/<package>/copyright`).
+baseline pinned in `vcpkg-configuration.json` (`ee12231b20c95013c6638d845d04c91559a1d1ff`,
+nlohmann/json held at 3.11.3 by an override in `vcpkg.json`). Each one's licence follows in
+full, as vcpkg installs it (`share/<package>/copyright`).
 
-- CommonLibSSE-NG 3.6.0: see its own section below.
+- CommonLibSSE-NG 7.0.0: see its own section below.
 - [nlohmann/json](https://github.com/nlohmann/json) 3.11.3: used directly by Chronicle. MIT License.
-- [spdlog](https://github.com/gabime/spdlog) 1.15.1: Chronicle's log, linked through CommonLibSSE-NG. MIT License.
-- [{fmt}](https://github.com/fmtlib/fmt) 11.0.2: used by spdlog and CommonLibSSE-NG. MIT License.
-- [rapidcsv](https://github.com/d99dc/rapidcsv) 8.84: compiled into CommonLibSSE-NG's address-library loading. BSD 3-Clause License.
-- [Xbyak](https://github.com/herumi/xbyak) 7.24.2: compiled into CommonLibSSE-NG's trampoline (its build sets `SKSE_SUPPORT_XBYAK`). BSD 3-Clause License.
+- [spdlog](https://github.com/gabime/spdlog) 1.16.0: Chronicle's log, linked through CommonLibSSE-NG. MIT License.
+- [{fmt}](https://github.com/fmtlib/fmt) 12.1.0: used by spdlog and CommonLibSSE-NG. MIT License.
+- [rapidcsv](https://github.com/d99kris/rapidcsv) 8.90: compiled into CommonLibSSE-NG's address-library loading. BSD 3-Clause License.
+- [DirectX Tool Kit](https://github.com/microsoft/DirectXTK) (October 2025): linked through CommonLibSSE-NG. MIT License.
+- [DirectXMath](https://github.com/microsoft/DirectXMath) (April 2025): headers used by CommonLibSSE-NG and the DirectX Tool Kit. MIT License.
+
+CommonLibSSE-NG 7.0.0 is built without its Xbyak trampoline (`SKSE_SUPPORT_XBYAK` off) and
+without its patch-safety decoder, so neither Xbyak nor MinHook is in the DLL.
 
 ### nlohmann/json 3.11.3
 
@@ -107,7 +112,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### spdlog 1.15.1
+### spdlog 1.16.0
 
 ```text
 The MIT License (MIT)
@@ -137,7 +142,7 @@ This software depends on the fmt lib (MIT License),
 and users must comply to its license: https://raw.githubusercontent.com/fmtlib/fmt/master/LICENSE
 ```
 
-### {fmt} 11.0.2
+### {fmt} 12.1.0
 
 ```text
 Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors
@@ -169,7 +174,7 @@ source code, you may redistribute such embedded portions in such object form
 without including the above copyright and permission notices.
 ```
 
-### rapidcsv 8.84
+### rapidcsv 8.90
 
 ```text
 BSD 3-Clause License
@@ -203,47 +208,89 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### Xbyak 7.24.2
+### DirectX Tool Kit (October 2025)
 
 ```text
-Copyright (c) 2007 MITSUNARI Shigeo
-All rights reserved.
+    MIT License
 
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
+    Copyright (c) Microsoft Corporation.
 
-Redistributions of source code must retain the above copyright notice, this
-list of conditions and the following disclaimer.
-Redistributions in binary form must reproduce the above copyright notice,
-this list of conditions and the following disclaimer in the documentation
-and/or other materials provided with the distribution.
-Neither the name of the copyright owner nor the names of its contributors may
-be used to endorse or promote products derived from this software without
-specific prior written permission.
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
 
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
-THE POSSIBILITY OF SUCH DAMAGE.
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+```
+
+### DirectXMath (April 2025)
+
+```text
+    MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
 ```
 
 ## CommonLibSSE-NG
 
-Both builds (PrismaUI and Magelight) link CommonLibSSE-NG 3.6.0, built by vcpkg from
-the colorglass registry pinned in `vcpkg-configuration.json` (baseline
-`eb2f2bd143b8f7c52b57ef5a822163b56f7be7d6`). The source it builds is commit
-`d51fa0938bf53f829ff83a144079136f0d4a2f18` ("Bump version numbers for 3.6.0 release.",
-20 Nov 2022) of [CommonLibSSE-NG](https://github.com/alandtse/CommonLibSSE-NG). That
-commit predates upstream's relicensing to GPL-3.0-or-later with its modding and linking
-exceptions (commit `12f8518`, 25 Jul 2026), so the code Chronicle links is under the
-MIT License, as it stands at that commit:
+Both builds (PrismaUI and Magelight) link CommonLibSSE-NG 7.0.0, upstream commit
+`8b032fa992750d654d6d38a33731714d8b86be1f` ("chore(release): 7.0.0", 30 Aug 2026) of
+[CommonLibSSE-NG](https://github.com/alandtse/CommonLibSSE-NG), unmodified and built from
+source with Chronicle (`lib/commonlibsse-ng`). It is the first CommonLibSSE-NG that reads
+the Address Library of Skyrim 1.7.99 and later. Up to 1.4.33 Chronicle linked 3.6.0 under
+the MIT License; 7.0.0 is licensed GPL-3.0-or-later WITH Modding Exception AND GPL-3.0
+Linking Exception. Its GPL is the GNU General Public License, version 3, the licence in
+Chronicle's own `LICENSE`. Its two exceptions, word for word as its `EXCEPTIONS.md` has them:
+
+```text
+This Program is intended to be used with and modify existing code (the "Modded Code") and to build a robust modding community with open source principles. The purpose of this exception is to address issues when an open source modding community interacts with potentially proprietary code. In addition, the modding community often uses libraries (the "Modding Libraries") under licenses that may be incompatible with the GPL ("Modding Library Licenses").
+
+===
+
+Modding Exception
+
+In addition, as a special exception, the authors give You the additional right to link the code of this Program with the existing code that this Program is intended to be used with or modify and to distribute linked combinations including the two, subject to the limitations in this paragraph. Modded Code permitted under this exception may link to the code of this Program without causing the Modded Code and portion of the combined work corresponding to the Modded Code to be covered by the GNU General Public License. You must obey the GNU General Public License in all respects for all of the Program code and other code used in conjunction with the Program except the Modded Code covered by this exception. If you modify this file, you may extend this exception to your version of the file, but you are not obligated to do so. If you do not wish to provide this exception without modification, you must delete this exception statement from your version and license this file solely under the GPL without exception.
+
+===
+
+GPL-3.0 Linking Exception (with Corresponding Source)
+
+Additional permission under GNU GPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it with Modding Libraries (or a modified version thereof), containing parts covered by the terms of Modding Library Licenses, the licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination shall include the source code for the parts of Modding Libraries used as well as that of the covered work.
+```
+
+It keeps the MIT License the original code was released under, for attribution
+(`licenses/LICENSE-MIT`), as it stands at that commit:
 
 ```text
 MIT License
@@ -269,8 +316,41 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-A change to the vcpkg baseline can move CommonLibSSE-NG to a newer commit under other
-terms; this notice is checked again whenever the baseline changes.
+Its source is the commit above; Chronicle's release does not redistribute it.
+
+Its VR support compiles in the [OpenVR](https://github.com/ValveSoftware/openvr) headers
+(v1.0.15, upstream commit `60eb187801956ad277f1cae6680e3a410ee0873b`), BSD 3-Clause; only
+their declarations are used, and no OpenVR library ships with Chronicle.
+
+```text
+Copyright (c) 2015, Valve Corporation
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation and/or
+other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Theme kit, fonts and the build tree
 

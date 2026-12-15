@@ -12,13 +12,14 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. See LICENSE.
 
-// One Chronicle.dll runs on SE and AE, built against vcpkg's CommonLibSSE-NG. For six
-// types that library has SE's member layout and no AE path: AE moved members of TES,
-// InterfaceStrings, UserEvents and BGSSaveLoadManager, and CombatController and ControlMap
-// fork on SKYRIM_SUPPORT_AE, which an NG build never defines. Reading any of their
-// members, or calling one of their functions (which read members), hits SE's offset on
-// AE: the wrong field, or a crash. So Chronicle may only call GetSingleton on them, and
-// read the members on the allow-list below, which is empty.
+// One Chronicle.dll runs on SE, AE and VR. Up to 1.4.33 it was built against vcpkg's
+// CommonLibSSE-NG 3.6.0, which for six types had SE's member layout and no AE path: AE moved
+// members of TES, InterfaceStrings, UserEvents and BGSSaveLoadManager, and CombatController
+// and ControlMap forked on SKYRIM_SUPPORT_AE, which an NG build never defines. Reading any of
+// their members, or calling one of their functions (which read members), hit SE's offset on
+// AE: the wrong field, or a crash. Since CHRON-60 it builds CommonLibSSE-NG 7.0.0 from source
+// (lib/commonlibsse-ng), and 1.7.104 moved more members again. The rule stays: Chronicle may
+// only call GetSingleton on them, and read the members on the allow-list below, which is empty.
 'use strict';
 
 const {test} = require('node:test');
@@ -88,10 +89,8 @@ function layoutProblems(files, types = TYPES) {
 }
 
 test("the library's six headers are where the list says", () => {
-  // The release build's vcpkg tree; a checkout that hasn't built yet has none.
-  const trees = fs.existsSync(path.join(ROOT, 'out', 'build')) ? fs.readdirSync(path.join(ROOT, 'out', 'build'))
-    .map(build => path.join(ROOT, 'out', 'build', build, 'vcpkg_installed', 'x64-windows-static', 'include', 'RE'))
-    .filter(dir => fs.existsSync(dir)) : [];
+  // The CommonLibSSE-NG copy the build uses; a checkout without it can't build and has none.
+  const trees = [path.join(ROOT, 'lib', 'commonlibsse-ng', 'include', 'RE')].filter(dir => fs.existsSync(dir));
   if (!trees.length) return;
   for (const [type, info] of Object.entries(TYPES)) {
     const header = fs.readFileSync(path.join(trees[0], info.header), 'utf8');

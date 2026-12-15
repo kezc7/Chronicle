@@ -52,7 +52,7 @@ namespace
             std::ofstream log(folder / L"Chronicle.log", std::ios::trunc);
             log << "Chronicle " CHRONICLE_VERSION " does not run on Skyrim " << (vr ? "VR " : "") << game.major() << '.'
                 << game.minor() << '.' << game.patch() << '.' << game.build()
-                << ". It runs on Skyrim SE 1.5.97, AE 1.6.1170 and VR 1.4.15; it stays off this session.\n";
+                << ". It runs on Skyrim SE 1.5.97, AE 1.6.1170 and 1.7.104, and VR 1.4.15; it stays off this session.\n";
         }
         ::CoTaskMemFree(documents);
         return false;

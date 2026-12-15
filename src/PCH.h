@@ -20,9 +20,14 @@
 
 #pragma once
 
-// The UI host header comes first: it sets WIN32_LEAN_AND_MEAN/NOMINMAX
-// before <Windows.h>. The Magelight build includes <Windows.h> the same way
-// itself (its API header is pulled in by UiHostMagelight.cpp only).
+#include <RE/Skyrim.h>
+#include <SKSE/SKSE.h>
+
+// CHRON-60: CommonLibSSE-NG 7.0.0 declares the Win32 calls it needs itself and
+// refuses to build when <Windows.h> came first, so the Windows headers follow it.
+// The UI host header sets WIN32_LEAN_AND_MEAN/NOMINMAX before <Windows.h>. The
+// Magelight build includes <Windows.h> the same way itself (its API header is
+// pulled in by UiHostMagelight.cpp only).
 #if CHRONICLE_UI_HOST_MAGELIGHT
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -34,9 +39,6 @@
 #else
 #include "PrismaUI_API.h"
 #endif
-
-#include <RE/Skyrim.h>
-#include <SKSE/SKSE.h>
 
 #include <algorithm>
 #include <array>

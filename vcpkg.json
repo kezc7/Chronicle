@@ -6,10 +6,24 @@
     "features": {
         "plugin": {
             "description": "Default Plugin",
-            "dependencies": [ "commonlibsse-ng", "nlohmann-json" ]
+            "dependencies": [
+                "directxmath",
+                "directxtk",
+                "fmt",
+                "nlohmann-json",
+                "rapidcsv",
+                "spdlog"
+            ]
         }
     },
     "default-features": [
         "plugin"
+    ],
+    "overrides": [
+        {
+            "name": "nlohmann-json",
+            "version": "3.11.3",
+            "port-version": 1
+        }
     ]
 }
