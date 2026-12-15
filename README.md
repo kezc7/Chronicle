@@ -1,4 +1,4 @@
-# Chronicle 1.4.33
+# Chronicle 1.4.34
 
 Chronicle is an in-game Skyrim SE chatbox and message log. It uses PrismaUI
 for the overlay and CommonLibSSE-NG for the native SKSE plugin.
@@ -371,6 +371,20 @@ files; obtain those separately under their own licenses.
 For browser development, `node tests/preview.cjs` serves a local preview with mock
 native callbacks at `http://127.0.0.1:47831`. Browser checks cannot validate Skyrim's
 actual cursor routing, menu events, or SKSE serialization; those need an in-game run.
+
+## 1.4.34-beta
+
+Thirty-fifth beta, PrismaUI and Magelight builds. Skyrim 1.7.104 support.
+
+- Chronicle loads on Skyrim AE 1.7.104 (Steam's newest, with SKSE 2.3.1) as well as
+  1.6.1170. It declares those two AE versions to SKSE by name, so SKSE checks them
+  itself; SE 1.5.97 and VR 1.4.15 are still kept to by Chronicle's own check.
+- It is now built with CommonLibSSE-NG 7.0.0, which reads the 1.7.x Address Library and
+  knows the layouts that moved in 1.7.99. The library changed under 1.6.1170, SE and VR
+  too; 1.7.104 hasn't been played with Chronicle yet.
+- CommonLibSSE-NG 7.0.0 is licensed GPL-3.0-or-later with its modding and linking
+  exceptions; `THIRD_PARTY_NOTICES.md` quotes both exceptions and the MIT text it keeps,
+  and lists the newer spdlog, {fmt} and rapidcsv it builds with. Xbyak is no longer in the DLL.
 
 ## 1.4.33-beta
 
